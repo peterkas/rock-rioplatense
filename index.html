@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rock Rioplatense</title>
+<meta name="description" content="Conciertos de artistas argentinos y uruguayos en España durante los próximos 12 meses.">
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#F4F7FB" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D1524" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rioplatense">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap">
+
+<style>
+  :root{
+    color-scheme:light;
+    padding-top:env(safe-area-inset-top,0px);
+    padding-bottom:env(safe-area-inset-bottom,0px);
+    --gutter:20px;
+    --bg:#F4F7FB;
+    --surface:#FFFFFF;
+    --surface-2:#EAF0F7;
+    --text:#0F1B2D;
+    --text-muted:#56677F;
+    --border:#D7E0EC;
+    --celeste:#2A76B8;
+    --celeste-band:#74ACDF;
+    --celeste-soft:#E2EEF9;
+    --sol:#A8740A;
+    --sol-bright:#F6B40E;
+    --sol-soft:#FCF0CF;
+    --rock:#B8334A;
+    --rock-soft:#F7E1E5;
+    --shadow:0 1px 2px rgba(15,27,45,.06), 0 10px 24px -14px rgba(15,27,45,.22);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      color-scheme:dark;
+      --bg:#0D1524;
+      --surface:#152036;
+      --surface-2:#1C2A45;
+      --text:#EAF1FA;
+      --text-muted:#9DAFC8;
+      --border:#273A5C;
+      --celeste:#8EC3EE;
+      --celeste-band:#74ACDF;
+      --celeste-soft:#1B3150;
+      --sol:#F6B40E;
+      --sol-bright:#F6B40E;
+      --sol-soft:#3A2F12;
+      --rock:#F08A9B;
+      --rock-soft:#3E1E27;
+      --shadow:0 1px 2px rgba(0,0,0,.35), 0 10px 24px -14px rgba(0,0,0,.6);
+    }
+  }
+  :root[data-theme="dark"]{
+    color-scheme:dark;
+    --bg:#0D1524;
+    --surface:#152036;
+    --surface-2:#1C2A45;
+    --text:#EAF1FA;
+    --text-muted:#9DAFC8;
+    --border:#273A5C;
+    --celeste:#8EC3EE;
+    --celeste-band:#74ACDF;
+    --celeste-soft:#1B3150;
+    --sol:#F6B40E;
+    --sol-bright:#F6B40E;
+    --sol-soft:#3A2F12;
+    --rock:#F08A9B;
+    --rock-soft:#3E1E27;
+    --shadow:0 1px 2px rgba(0,0,0,.35), 0 10px 24px -14px rgba(0,0,0,.6);
+  }
+  @media (max-width:520px){ :root{ --gutter:16px; } }
+
+  *{ box-sizing:border-box; }
+  img{ max-width:100%; }
+  [hidden]{ display:none !important; }
+  html{ scroll-padding-top:env(safe-area-inset-top,0px); }
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',-apple-system,'Segoe UI',sans-serif;
+    font-size:14px;
+    padding:0 max(var(--gutter), env(safe-area-inset-right,0px)) 64px max(var(--gutter), env(safe-area-inset-left,0px));
+    -webkit-text-size-adjust:100%;
+  }
+  .wrap{ max-width:860px; margin:0 auto; }
+
+  /* Franja celeste y blanca con el sol */
+  .band{
+    position:relative;
+    height:16px;
+    margin:0 calc(-1 * max(var(--gutter), env(safe-area-inset-left,0px)));
+    background:linear-gradient(var(--celeste-band) 0 33.3%, #FFFFFF 33.3% 66.6%, var(--celeste-band) 66.6%);
+  }
+  .band::after{
+    content:''; position:absolute; left:50%; top:50%; width:12px; height:12px; margin:-6px 0 0 -6px;
+    border-radius:50%; background:var(--sol-bright);
+    box-shadow:0 0 0 2px #FFFFFF;
+  }
+
+  header{ padding:22px 0 14px; }
+  .eyebrow{
+    font-size:12px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--celeste);
+  }
+  h1{
+    font-family:'Bricolage Grotesque','Inter',sans-serif;
+    font-weight:800;
+    font-size:clamp(34px,6vw,52px);
+    line-height:1;
+    letter-spacing:-.02em;
+    margin:6px 0 0;
+  }
+  h1 .sol{ color:var(--sol-bright); }
+  .header-meta{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin-top:12px; }
+  .range{
+    display:inline-flex; align-items:center; gap:6px;
+    font-size:13px; font-weight:600; font-variant-numeric:tabular-nums;
+    background:var(--surface); border:1px solid var(--border);
+    padding:5px 12px; border-radius:999px;
+  }
+  .updated{ font-size:12.5px; color:var(--text-muted); }
+
+  .notice{
+    margin:0 0 10px; padding:12px 16px; border-radius:12px;
+    background:var(--sol-soft); border:1px solid var(--border);
+    font-size:13.5px; line-height:1.5;
+  }
+  .notice strong{ color:var(--sol); }
+
+  /* Filtros */
+  .filters{ display:flex; flex-direction:column; gap:8px; margin:4px 0 18px; }
+  .f-row{ display:flex; align-items:center; gap:5px; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+  .f-row::-webkit-scrollbar{ display:none; }
+  .f-label{
+    flex:none; min-width:52px;
+    font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--text-muted);
+  }
+  .chip{
+    flex:none; padding:6px 11px; border-radius:999px;
+    border:1px solid var(--border); background:var(--surface); color:var(--text);
+    font:inherit; font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .chip:hover{ border-color:var(--celeste); }
+  .chip[aria-pressed="true"]{ background:var(--celeste); border-color:var(--celeste); color:var(--surface); font-weight:600; }
+  .chip:focus-visible, .city-select:focus-visible{ outline:2px solid var(--celeste); outline-offset:2px; }
+  .city-select{
+    flex:none; max-width:100%;
+    padding:6px 30px 6px 11px; border-radius:999px;
+    border:1px solid var(--border); background:var(--surface); color:var(--text);
+    font:inherit; font-size:13px; font-weight:500;
+    appearance:none; -webkit-appearance:none;
+    background-image:linear-gradient(45deg, transparent 50%, var(--text-muted) 50%), linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+    background-position:calc(100% - 15px) 52%, calc(100% - 10px) 52%;
+    background-size:5px 5px; background-repeat:no-repeat;
+  }
+  .city-select.active{ border-color:var(--celeste); color:var(--celeste); font-weight:600; }
+  .filter-note{ margin:-8px 0 16px; font-size:13px; color:var(--text-muted); }
+  .linkbtn{ border:0; background:none; padding:0; font:inherit; color:var(--celeste); text-decoration:underline; cursor:pointer; }
+
+  /* Próximos 30 días */
+  .soon{
+    margin:4px 0 26px; padding:18px 16px 16px; border-radius:16px;
+    background:var(--celeste-soft); border:1px solid var(--border);
+  }
+  .section-title{
+    font-family:'Bricolage Grotesque','Inter',sans-serif; font-weight:700;
+    font-size:22px; letter-spacing:-.01em; margin:0 0 4px;
+  }
+  .soon .section-title{ font-size:20px; margin-bottom:12px; }
+  .section-note{ color:var(--text-muted); font-size:13.5px; margin:0 0 18px; }
+  .soon-list{ display:flex; flex-direction:column; gap:8px; }
+  .soon-item{
+    display:grid; grid-template-columns:62px 1fr; gap:10px; align-items:center;
+    width:100%; text-align:left; padding:10px 12px; border-radius:12px;
+    border:1px solid var(--border); background:var(--surface); color:var(--text);
+    font:inherit; cursor:pointer; text-decoration:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .soon-item:hover{ border-color:var(--celeste); }
+  .soon-when{ font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--celeste); line-height:1.3; }
+  .soon-title{ font-weight:700; font-size:15px; line-height:1.3; }
+  .soon-meta{ font-size:12.5px; color:var(--text-muted); margin-top:2px; }
+  .soon-empty{ margin:0; font-size:13px; color:var(--text-muted); line-height:1.5; }
+
+  /* Meses y tarjetas */
+  .month-block{ margin-bottom:26px; }
+  .month-head{
+    position:sticky; top:env(safe-area-inset-top,0px); z-index:2;
+    display:flex; align-items:baseline; justify-content:space-between; gap:12px;
+    margin:0 calc(-1 * var(--gutter)) 10px; padding:10px var(--gutter) 8px;
+    background:color-mix(in srgb, var(--bg) 92%, transparent);
+    backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+  }
+  .month-head h2{
+    font-family:'Bricolage Grotesque','Inter',sans-serif; font-weight:700; font-size:20px;
+    text-transform:capitalize; margin:0;
+  }
+  .month-head span{ font-size:12.5px; color:var(--text-muted); white-space:nowrap; }
+  .cards{ display:flex; flex-direction:column; gap:10px; }
+  .card{
+    display:grid; grid-template-columns:64px 1fr; gap:14px;
+    background:var(--surface); border:1px solid var(--border); border-radius:14px;
+    padding:14px 16px; box-shadow:var(--shadow);
+  }
+  .card.past{ opacity:.6; }
+  .card.cancelled .artist{ text-decoration:line-through; }
+  .card.flash{ outline:2px solid var(--celeste); outline-offset:2px; }
+  .datebadge{
+    align-self:start; display:flex; flex-direction:column; align-items:center;
+    padding:8px 4px; border-radius:10px; background:var(--surface-2); text-align:center;
+  }
+  .datebadge .wd{ font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--celeste); }
+  .datebadge .d{ font-family:'Bricolage Grotesque','Inter',sans-serif; font-size:26px; font-weight:800; line-height:1.05; }
+  .datebadge .m{ font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); }
+  .artist{ font-family:'Bricolage Grotesque','Inter',sans-serif; font-size:19px; font-weight:700; margin:0; line-height:1.2; }
+  .artist .flag{ font-size:16px; margin-left:4px; }
+  .tags{ display:flex; flex-wrap:wrap; gap:5px; margin:6px 0 6px; }
+  .tag{
+    display:inline-flex; align-items:center; padding:2px 8px; border-radius:999px;
+    font-size:11px; font-weight:600; letter-spacing:.02em; background:var(--surface-2); color:var(--text-muted);
+  }
+  .tag.genre{ background:var(--celeste-soft); color:var(--celeste); text-transform:uppercase; letter-spacing:.04em; }
+  .tag.genre.rock{ background:var(--rock-soft); color:var(--rock); }
+  .tag.today{ background:var(--sol-bright); color:#1A1300; text-transform:uppercase; letter-spacing:.04em; }
+  .tag.warn{ background:var(--rock); color:var(--surface); text-transform:uppercase; }
+  .tour{ font-size:13px; font-style:italic; color:var(--text-muted); margin:0 0 4px; }
+  .meta{ display:flex; flex-wrap:wrap; gap:4px 12px; font-size:13px; color:var(--text); }
+  .meta .price{ color:var(--text-muted); }
+  .note{ font-size:12.5px; color:var(--text-muted); margin:6px 0 0; line-height:1.45; }
+  .src{ font-size:11.5px; color:var(--text-muted); margin-top:6px; }
+  .src a{ color:inherit; }
+  .actions{ display:flex; flex-wrap:wrap; gap:7px; margin-top:12px; align-items:center; }
+  .act{
+    display:inline-flex; align-items:center; gap:6px; padding:7px 12px; border-radius:999px;
+    border:1px solid var(--border); background:var(--surface-2); color:var(--text);
+    font:inherit; font-size:12.5px; font-weight:600; text-decoration:none; cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .act:hover{ border-color:var(--celeste); }
+  .act.primary{ background:var(--celeste); border-color:var(--celeste); color:var(--surface); }
+  .act:focus-visible{ outline:2px solid var(--celeste); outline-offset:2px; }
+  .act-alt{ font-size:11.5px; color:var(--text-muted); }
+  .act-alt a{ color:inherit; }
+  .empty{ color:var(--text-muted); font-size:14px; padding:12px 0; }
+
+  .past-events{ margin-top:8px; }
+  .past-events summary{ cursor:pointer; font-size:13.5px; font-weight:600; color:var(--text-muted); padding:8px 0; }
+  .past-events .cards{ margin-top:8px; }
+
+  footer{
+    margin-top:40px; padding-top:18px; border-top:1px solid var(--border);
+    font-size:12px; color:var(--text-muted); line-height:1.6;
+  }
+
+  @media (max-width:380px){
+    .card{ grid-template-columns:1fr; gap:10px; padding:14px; }
+    .datebadge{ flex-direction:row; gap:6px; justify-self:start; align-items:baseline; padding:6px 12px; }
+    .datebadge .d{ font-size:20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="band" aria-hidden="true"></div>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Música argentina y uruguaya en España</div>
+    <h1>Rock Rioplatense<span class="sol">.</span></h1>
+    <div class="header-meta">
+      <span class="range" id="range"></span>
+      <span class="updated" id="updatedLine"></span>
+    </div>
+  </header>
+
+  <div class="notice" id="staleNotice" role="status" hidden></div>
+
+  <div class="filters" id="filters" role="group" aria-label="Filtros"></div>
+
+  <section class="soon" id="soon" hidden>
+    <h2 class="section-title" id="soonTitle">Próximos 30 días</h2>
+    <div class="soon-list" id="soonList"></div>
+    <p class="soon-empty" id="soonEmpty" hidden></p>
+  </section>
+
+  <section>
+    <h2 class="section-title">Todos los conciertos</h2>
+    <p class="section-note" id="countNote"></p>
+    <p class="filter-note" id="filterNote" hidden></p>
+    <div id="months"></div>
+    <p class="empty" id="noResults" hidden></p>
+    <details class="past-events" id="pastWrap" hidden>
+      <summary>Ya celebrados (<span id="pastCount"></span>)</summary>
+      <div class="cards" id="pastCards"></div>
+    </details>
+  </section>
+
+  <footer>
+    Conciertos de artistas argentinos y uruguayos en cualquier ciudad de España durante los próximos 12 meses. Fuente principal: la agenda completa de La Ganzúa (más de 1.500 conciertos revisados), contrastada con prensa y webs de los recintos; cada concierto enlaza a su ficha. Primera versión: 22 conciertos de 9 artistas, con Tini (seis fechas en enero), Paulo Londra (marzo) y Dante Spinetta (abril) como giras destacadas. Las giras de 2027 se anuncian con pocos meses de antelación, así que la lista irá creciendo. Los precios son "desde" e incluyen gastos de gestión según la ticketera.
+    <br><span id="footerUpdated"></span>
+  </footer>
+</div>
+
+<script src="data.js"></script>
+<script src="lib.js"></script>
+<script>
+// "Hoy" según el reloj del dispositivo
+const _now = new Date();
+const TODAY = iso(_now.getFullYear(), _now.getMonth(), _now.getDate());
+const SOON_DAYS = 30;
+
+const UA = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+const IS_APPLE = /iPhone|iPad|iPod|Macintosh/.test(UA);
+const EXT = ' target="_blank" rel="noopener"';
+
+function escapeHTML(str){ return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function isPast(c){ return c.date < TODAY; }
+const byDate = (a,b) => a.date.localeCompare(b.date) || (a.time||'').localeCompare(b.time||'') || a.artist.localeCompare(b.artist);
+
+// ── Filtros (se recuerdan en este dispositivo) ──
+const FILTER_KEY = 'rr-filters';
+const filters = { country:'all', genre:'all', city:'all' };
+const presentGenres = Object.keys(GENRES).filter(g => concerts.some(c => c.genre === g));
+const presentCities = [...new Set(concerts.map(c => c.city))].sort((a,b) => a.localeCompare(b, 'es'));
+try {
+  const s = JSON.parse(localStorage.getItem(FILTER_KEY) || '{}');
+  if(s.country === 'all' || s.country === 'AR' || s.country === 'UY') filters.country = s.country;
+  if(s.genre === 'all' || presentGenres.includes(s.genre)) filters.genre = s.genre;
+  if(s.city === 'all' || presentCities.includes(s.city)) filters.city = s.city;
+} catch(_){}
+function saveFilters(){ try { localStorage.setItem(FILTER_KEY, JSON.stringify(filters)); } catch(_){} }
+function isFiltered(){ return filters.country !== 'all' || filters.genre !== 'all' || filters.city !== 'all'; }
+function clearFilters(){ filters.country = filters.genre = filters.city = 'all'; saveFilters(); renderAll(); }
+function visible(c){
+  return (filters.country === 'all' || countryCodes(c).includes(filters.country))
+      && (filters.genre === 'all' || c.genre === filters.genre)
+      && (filters.city === 'all' || c.city === filters.city);
+}
+
+function renderFilters(){
+  const chip = (kind, value, label) =>
+    `<button type="button" class="chip" data-filter="${kind}" data-value="${escapeHTML(value)}" aria-pressed="${filters[kind] === value}">${label}</button>`;
+  document.getElementById('filters').innerHTML = `
+    <div class="f-row"><span class="f-label">País</span>
+      ${chip('country','all','Todos')}${chip('country','AR','🇦🇷 Argentina')}${chip('country','UY','🇺🇾 Uruguay')}
+    </div>
+    <div class="f-row"><span class="f-label">Género</span>
+      ${chip('genre','all','Todo')}${presentGenres.map(g => chip('genre', g, GENRES[g])).join('')}
+    </div>
+    <div class="f-row"><span class="f-label">Ciudad</span>
+      <select class="city-select${filters.city !== 'all' ? ' active' : ''}" id="citySelect" aria-label="Ciudad">
+        <option value="all">Todas las ciudades</option>
+        ${presentCities.map(ct => `<option value="${escapeHTML(ct)}"${filters.city === ct ? ' selected' : ''}>${escapeHTML(ct)}</option>`).join('')}
+      </select>
+    </div>`;
+  const sel = document.getElementById('citySelect');
+  if(sel && sel.addEventListener) sel.addEventListener('change', () => { filters.city = sel.value; saveFilters(); renderAll(); });
+}
+
+// ── Enlaces ──
+function concertURL(c){
+  const base = (typeof location !== 'undefined' && location.origin && location.origin !== 'null')
+    ? location.origin + location.pathname : SITE_URL;
+  return `${base}#c-${c.id}`;
+}
+function googleCalURL(c){
+  const t = (hhmm) => hhmm.replace(':','') + '00';
+  const dates = c.time
+    ? `${compact(c.date)}T${t(c.time)}/${compact(c.date)}T${t(addMinutes(c.time, CONCERT_DURATION_MIN))}`
+    : `${compact(c.date)}/${compact(addDays(c.date, 1))}`;
+  const details = [c.tour, c.price && `Entradas ${c.price}`, `Info: ${c.url}`, `Más: ${concertURL(c)}`].filter(Boolean).join('\n');
+  const q = new URLSearchParams({ action:'TEMPLATE', text:`${c.artist} en concierto`, dates, ctz:'Europe/Madrid', location:`${c.venue}, ${c.city}`, details });
+  return `https://calendar.google.com/calendar/render?${q}`;
+}
+function mapsURL(c){
+  const q = `${c.venue}, ${c.city}`;
+  return IS_APPLE ? `https://maps.apple.com/?q=${encodeURIComponent(q)}`
+                  : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+}
+function shareText(c){
+  return `${c.artist} ${flags(c)}\n📅 ${fmtShort(c.date)}${c.time ? ` · ${c.time}` : ''}\n📍 ${placeText(c)}`;
+}
+function sourceLinks(src){
+  return src.split(' · ').map(p => {
+    const d = p.trim();
+    return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(d) ? `<a href="https://${d}"${EXT}>${d}</a>` : escapeHTML(d);
+  }).join(' · ');
+}
+
+function renderCard(c){
+  const {m, d} = parseISO(c.date);
+  const card = document.createElement('div');
+  const cancelled = c.status === 'cancelado';
+  card.className = 'card' + (isPast(c) ? ' past' : '') + (cancelled ? ' cancelled' : '');
+  card.id = `c-${c.id}`;
+  const tags = [
+    c.date === TODAY && !cancelled ? '<span class="tag today">Hoy</span>' : '',
+    c.status ? `<span class="tag warn">${escapeHTML(c.status)}</span>` : '',
+    `<span class="tag genre ${escapeHTML(c.genre)}">${escapeHTML(GENRES[c.genre] || c.genre)}</span>`,
+    countryCodes(c).map(k => `<span class="tag">${escapeHTML((COUNTRIES[k] || {}).name || k)}</span>`).join('')
+  ].join('');
+  let actions = '';
+  if(!isPast(c) && !cancelled){
+    const ics = `ics/${encodeURIComponent(c.id)}.ics`, g = googleCalURL(c);
+    const cal = IS_APPLE ? `<a class="act" href="${ics}">📅 Calendario</a>` : `<a class="act" href="${escapeHTML(g)}"${EXT}>📅 Calendario</a>`;
+    const alt = IS_APPLE ? `<a href="${escapeHTML(g)}"${EXT}>Google</a>` : `<a href="${ics}">.ics</a>`;
+    actions = `<div class="actions">
+      <a class="act primary" href="${escapeHTML(c.url)}"${EXT}>🎟 Entradas e info</a>
+      ${cal}
+      <a class="act" href="${escapeHTML(mapsURL(c))}"${EXT}>🧭 Cómo llegar</a>
+      <button type="button" class="act" data-share="${escapeHTML(c.id)}">↗ Compartir</button>
+      <span class="act-alt">o ${alt}</span>
+    </div>`;
+  }
+  card.innerHTML = `
+    <div class="datebadge">
+      <span class="wd">${WD_SHORT[weekdayIdx(c.date)]}</span>
+      <span class="d">${d}</span>
+      <span class="m">${MONTHS_ES[m]}</span>
+    </div>
+    <div>
+      <h3 class="artist">${escapeHTML(c.artist)}<span class="flag" aria-hidden="true">${flags(c)}</span></h3>
+      <div class="tags">${tags}</div>
+      ${c.tour ? `<p class="tour">${escapeHTML(c.tour)}</p>` : ''}
+      <div class="meta">
+        ${c.time ? `<span>🕓 ${escapeHTML(c.time)}</span>` : ''}
+        <span>📍 ${escapeHTML(placeText(c))}</span>
+        ${c.price ? `<span class="price">${escapeHTML(c.price)}</span>` : ''}
+      </div>
+      ${c.note ? `<p class="note">${escapeHTML(c.note)}</p>` : ''}
+      <div class="src">Fuente: ${sourceLinks(c.source)}</div>
+      ${actions}
+    </div>`;
+  return card;
+}
+
+// ── Próximos 30 días ──
+function dayLabel(d){
+  if(d === TODAY) return 'hoy';
+  if(d === addDays(TODAY, 1)) return 'mañana';
+  return `${WD_SHORT[weekdayIdx(d)]} ${parseISO(d).d}`;
+}
+function renderSoon(){
+  const until = addDays(TODAY, SOON_DAYS - 1);
+  const items = concerts.filter(c => visible(c) && c.status !== 'cancelado' && c.date >= TODAY && c.date <= until).sort(byDate);
+  const list = document.getElementById('soonList');
+  list.innerHTML = '';
+  items.forEach(c => {
+    const a = document.createElement('a');
+    a.className = 'soon-item';
+    a.href = `#c-${c.id}`;
+    a.innerHTML = `
+      <div class="soon-when">${escapeHTML(dayLabel(c.date))}${c.date > addDays(TODAY, 6) ? `<br>${MONTHS_ES[parseISO(c.date).m]}` : ''}</div>
+      <div>
+        <div class="soon-title">${escapeHTML(c.artist)} ${flags(c)}</div>
+        <div class="soon-meta">${escapeHTML([c.time, placeText(c)].filter(Boolean).join(' · '))}</div>
+      </div>`;
+    list.appendChild(a);
+  });
+  const empty = document.getElementById('soonEmpty');
+  empty.hidden = items.length > 0;
+  empty.textContent = isFiltered()
+    ? 'Ningún concierto en los próximos 30 días con el filtro actual.'
+    : 'No hay conciertos anunciados para los próximos 30 días. Mira la lista completa, más abajo.';
+  document.getElementById('soon').hidden = false;
+}
+
+// ── Lista por meses ──
+function renderMonths(){
+  const upcoming = concerts.filter(c => !isPast(c));
+  const shown = upcoming.filter(visible).sort(byDate);
+  const past = concerts.filter(c => isPast(c) && visible(c)).sort(byDate).reverse();
+
+  const artists = new Set(upcoming.map(c => c.artist)).size;
+  const cities = new Set(upcoming.map(c => c.city)).size;
+  document.getElementById('countNote').textContent =
+    `${upcoming.length} conciertos de ${artists} artistas en ${cities} ciudades, del más próximo al más lejano.`;
+
+  const note = document.getElementById('filterNote');
+  note.hidden = !isFiltered();
+  if(isFiltered()) note.innerHTML = `Mostrando ${shown.length} de ${upcoming.length} · <button type="button" class="linkbtn" data-clear>Quitar filtros</button>`;
+
+  const container = document.getElementById('months');
+  container.innerHTML = '';
+  const groups = [];
+  shown.forEach(c => {
+    const key = c.date.slice(0, 7);
+    let g = groups.find(x => x.key === key);
+    if(!g){ g = { key, items: [] }; groups.push(g); }
+    g.items.push(c);
+  });
+  groups.forEach(g => {
+    const {y, m} = parseISO(g.key + '-01');
+    const block = document.createElement('div');
+    block.className = 'month-block';
+    const head = document.createElement('div');
+    head.className = 'month-head';
+    head.innerHTML = `<h2>${MONTHS_LONG[m]} ${y}</h2><span>${g.items.length} ${g.items.length === 1 ? 'concierto' : 'conciertos'}</span>`;
+    block.appendChild(head);
+    const cards = document.createElement('div');
+    cards.className = 'cards';
+    g.items.forEach(c => cards.appendChild(renderCard(c)));
+    block.appendChild(cards);
+    container.appendChild(block);
+  });
+
+  const none = document.getElementById('noResults');
+  none.hidden = shown.length > 0;
+  none.innerHTML = isFiltered()
+    ? 'Ningún concierto coincide con el filtro. <button type="button" class="linkbtn" data-clear>Quitar filtros</button>'
+    : 'No hay conciertos anunciados por ahora.';
+
+  const pastCards = document.getElementById('pastCards');
+  pastCards.innerHTML = '';
+  past.forEach(c => pastCards.appendChild(renderCard(c)));
+  document.getElementById('pastCount').textContent = past.length;
+  document.getElementById('pastWrap').hidden = past.length === 0;
+}
+
+function renderAll(){
+  renderFilters();
+  renderSoon();
+  renderMonths();
+}
+
+// ── Cabecera ──
+(function renderHeader(){
+  const s = parseISO(WINDOW_START), e = parseISO(WINDOW_END);
+  document.getElementById('range').textContent =
+    `📅 ${s.d} ${MONTHS_ES[s.m]} ${s.y} – ${e.d} ${MONTHS_ES[e.m]} ${e.y}`;
+  const age = daysBetween(UPDATED, TODAY);
+  const ageText = age <= 0 ? 'hoy' : age === 1 ? 'ayer' : `hace ${age} días`;
+  document.getElementById('updatedLine').textContent = `Actualizado ${ageText}`;
+  document.getElementById('footerUpdated').textContent = `Actualizado el ${fmtFull(UPDATED)}.`;
+  const notice = document.getElementById('staleNotice');
+  if(age >= STALE_AFTER_DAYS){
+    notice.innerHTML = `<strong>Lista de ${ageText}.</strong> Puede haber conciertos nuevos o cambios; confirma en la ficha antes de comprar.`;
+    notice.hidden = false;
+  }
+})();
+
+// ── Clics: filtros, quitar filtros, compartir ──
+document.addEventListener('click', (ev) => {
+  const t = ev.target;
+  if(!t || !t.closest) return;
+  const chip = t.closest('[data-filter]');
+  if(chip){ filters[chip.dataset.filter] = chip.dataset.value; saveFilters(); renderAll(); return; }
+  if(t.closest('[data-clear]')){ clearFilters(); return; }
+  const btn = t.closest('[data-share]');
+  if(!btn) return;
+  const c = concerts.find(x => x.id === btn.dataset.share);
+  if(!c) return;
+  const text = shareText(c), url = concertURL(c);
+  if(navigator.share){
+    navigator.share({ title: `${c.artist} en ${c.city}`, text, url }).catch(() => {});
+  } else if(navigator.clipboard){
+    navigator.clipboard.writeText(`${text}\n${url}`).then(() => {
+      const prev = btn.textContent; btn.textContent = '✓ Copiado';
+      setTimeout(() => { btn.textContent = prev; }, 2000);
+    }).catch(() => {});
+  }
+});
+
+renderAll();
+
+// ── Enlace directo a un concierto (#c-<id>) ──
+function focusFromHash(){
+  if(typeof location === 'undefined' || !location.hash || !location.hash.startsWith('#c-')) return;
+  const id = decodeURIComponent(location.hash.slice(3));
+  let el = document.getElementById(`c-${id}`);
+  if(!el && concerts.some(c => c.id === id) && isFiltered()){ clearFilters(); el = document.getElementById(`c-${id}`); }
+  if(!el) return;
+  const det = el.closest && el.closest('details');
+  if(det) det.open = true;
+  el.scrollIntoView({ block:'center' });
+  el.classList.add('flash');
+  setTimeout(() => el.classList.remove('flash'), 2500);
+}
+window.addEventListener('hashchange', focusFromHash);
+focusFromHash();
+
+// ── PWA: service worker y actualizaciones ──
+if('serviceWorker' in navigator){
+  const hadController = !!navigator.serviceWorker.controller;
+  let swReg = null;
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { updateViaCache:'none' }).then(r => { swReg = r; }).catch(() => {});
+  });
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if(hadController && !reloading){ reloading = true; location.reload(); }
+  });
+  const RELOAD_AFTER_MS = 60 * 60 * 1000;
+  let hiddenAt = null;
+  document.addEventListener('visibilitychange', () => {
+    if(document.visibilityState === 'hidden'){ hiddenAt = Date.now(); return; }
+    const n = new Date();
+    if(iso(n.getFullYear(), n.getMonth(), n.getDate()) !== TODAY || (hiddenAt && Date.now() - hiddenAt > RELOAD_AFTER_MS)){
+      location.reload();
+    } else if(swReg){
+      swReg.update().catch(() => {});
+    }
+  });
+}
+</script>
+</body>
+</html>

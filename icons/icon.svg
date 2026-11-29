@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- Fondo a sangre (apto para iconos "maskable") -->
+  <rect width="512" height="512" fill="#0D1524"/>
+  <!-- Franjas celestes y blancas -->
+  <rect x="0" y="150" width="512" height="70" fill="#74ACDF"/>
+  <rect x="0" y="220" width="512" height="72" fill="#FFFFFF"/>
+  <rect x="0" y="292" width="512" height="70" fill="#74ACDF"/>
+  <!-- Sol: rayos rectos y ondulados alternos -->
+  <g transform="translate(256 256)" fill="#F6B40E">
+    <g id="rays">
+      <path d="M-9 -78 L0 -132 L9 -78 Z"/>
+      <path d="M-7 -78 Q-16 -100 -4 -118 Q8 -100 7 -78 Z" transform="rotate(22.5)"/>
+    </g>
+    <use href="#rays" transform="rotate(45)"/>
+    <use href="#rays" transform="rotate(90)"/>
+    <use href="#rays" transform="rotate(135)"/>
+    <use href="#rays" transform="rotate(180)"/>
+    <use href="#rays" transform="rotate(225)"/>
+    <use href="#rays" transform="rotate(270)"/>
+    <use href="#rays" transform="rotate(315)"/>
+    <circle r="74" fill="#F6B40E" stroke="#C88A00" stroke-width="6"/>
+  </g>
+</svg>
