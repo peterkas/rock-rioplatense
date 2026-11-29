@@ -39,7 +39,9 @@ Requiere el secret `TICKETMASTER_API_KEY` (Settings → Secrets and variables �
 
 ### Noticias: cada 3 horas (`.github/workflows/noticias.yml`)
 
-Lee los RSS (o sitemaps de noticias) de medios argentinos y uruguayos listados en `tools/update/feeds.json` (El Observador, Montevideo Portal, El País, la diaria, Indie Hoy, La Nación, Clarín, Página/12, Infobae) y guarda en `tools/update/news.json` las que mencionan a un artista rioplatense, España (o una gira europea) y un concierto. Las palabras corrientes que también son nombres de artistas (`"commonWord": true`: *Trueno*, *Buitres*, *Airbag*…) solo cuentan escritas con mayúscula. No necesita clave. Se lee a menudo porque algunos RSS solo guardan los últimos 10–20 artículos.
+Lee los RSS (o sitemaps de noticias) de los medios listados en `tools/update/feeds.json`: argentinos y uruguayos (El Observador, Montevideo Portal, El País, la diaria, Indie Hoy, La Nación, Clarín, Página/12, Infobae) y prensa musical española (Efe Eme, Mondo Sonoro) y guarda en `tools/update/news.json` las que mencionan a un artista rioplatense, España (o una gira europea) y un concierto. Las palabras corrientes que también son nombres de artistas (`"commonWord": true`: *Trueno*, *Buitres*, *Airbag*…) solo cuentan escritas con mayúscula. No necesita clave. Se lee a menudo porque algunos RSS solo guardan los últimos 10–20 artículos.
+
+Una vez al día lee también las **agendas municipales en datos abiertos** de Madrid (datos.madrid.es) y Barcelona (Open Data BCN): actividades de música cuyo **título** nombra a un artista vigilado o cuya descripción habla de músicos argentinos o uruguayos (también en catalán). Las que ya están publicadas en `data.js` se omiten. Sirven para los conciertos pequeños en centros culturales, que no vende Ticketmaster.
 
 ### Revisión
 

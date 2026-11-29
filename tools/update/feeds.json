@@ -1,5 +1,5 @@
 {
-  "_info": "Medios argentinos y uruguayos que lee la tarea «Noticias» cada 3 horas (tools/update/update.py --news-only). type: rss (RSS 2.0 o Atom) o news-sitemap (sitemap de noticias de Google, para medios sin RSS). Comprobado el 2026-11-29: ninguno excluye a los agentes de Claude/Anthropic en su robots.txt.",
+  "_info": "Fuentes que leen las tareas automáticas (tools/update/update.py). feeds: medios cuyo RSS (o sitemap de noticias, type news-sitemap) se lee cada 3 horas. agendas: agendas municipales en datos abiertos oficiales, leídas una vez al día. Todas comprobadas el 2026-11-29: ninguna excluye a los agentes de Claude/Anthropic en su robots.txt (descartadas por ese motivo: La Ganzúa y Jenesaispop).",
   "feeds": [
     {"name": "El Observador", "country": "UY", "type": "news-sitemap", "url": "https://www.elobservador.com.uy/sitemap-news.xml"},
     {"name": "Montevideo Portal", "country": "UY", "type": "rss", "url": "https://www.montevideo.com.uy/anxml.aspx?58"},
@@ -12,6 +12,12 @@
     {"name": "Página/12", "country": "AR", "type": "rss", "url": "https://www.pagina12.com.ar/arc/outboundfeeds/rss/?outputType=xml"},
     {"name": "Infobae · Teleshow", "country": "AR", "type": "rss", "url": "https://www.infobae.com/arc/outboundfeeds/rss/category/teleshow/"},
     {"name": "Infobae · Cultura", "country": "AR", "type": "rss", "url": "https://www.infobae.com/arc/outboundfeeds/rss/category/cultura/"},
-    {"name": "Infobae · España", "country": "AR", "type": "rss", "url": "https://www.infobae.com/arc/outboundfeeds/rss/category/espana/"}
+    {"name": "Infobae · España", "country": "AR", "type": "rss", "url": "https://www.infobae.com/arc/outboundfeeds/rss/category/espana/"},
+    {"name": "Efe Eme", "country": "ES", "type": "rss", "url": "https://www.efeeme.com/feed/"},
+    {"name": "Mondo Sonoro", "country": "ES", "type": "rss", "url": "https://www.mondosonoro.com/feed/"}
+  ],
+  "agendas": [
+    {"name": "Agenda municipal de Madrid", "type": "madrid-datos", "url": "https://datos.madrid.es/egob/catalogo/206974-0-agenda-eventos-culturales-100.json"},
+    {"name": "Agenda municipal de Barcelona", "type": "bcn-datos", "resource": "ffa6d773-7998-4e0f-8e98-c80abce7126f"}
   ]
 }

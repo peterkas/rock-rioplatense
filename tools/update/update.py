@@ -65,12 +65,14 @@ SPAIN_RE = re.compile(r'\b(espana|espanola|espanoles|madrid|barcelona|valencia|s
                       r'gira por europa|tour europeo|europe tour|europa 20\d\d)\b')
 SHOW_RE = re.compile(r'\b(gira|giras|concierto|conciertos|recital|recitales|show|shows|tour|festival|fechas|escenario|'
                      r'actuara|actuaran|se presentara|se presentaran|tocara|tocaran|entradas)\b')
-RIO_WORD_RE = re.compile(r'\b(argentin[oa]s?|urugua[yi][oa]?s?|rioplatense)\b')
+RIO_WORD_RE = re.compile(r'\b(argentin[oa]s?|argenti|argentines|urugua[yi][oa]?s?|uruguaians?|rioplatenses?)\b')
 # Sin artista vigilado, la noticia tiene que hablar claramente de música en directo.
-GIG_RE = re.compile(r'\b(concierto|conciertos|recital|recitales|gira|giras|tour)\b')
+GIG_RE = re.compile(r'\b(concierto|conciertos|concert|concerts|recital|recitales|gira|giras|tour)\b')
 MUSIC_WORD_RE = re.compile(r'\b(musica|musico|musicos|musical|banda|bandas|cantante|cantantes|cantautor|cantautora|rapero|rapera|'
                            r'trap|rock|cumbia|cuarteto|tango|candombe|murga|folclore|folklore|disco|album|orquesta|dj)\b')
 NEWS_MAX_AGE_DAYS, NEWS_KEEP_DAYS = 21, 45
+# Tipos de actividad musicales en la agenda de Madrid; el resto solo cuenta si el título dice concierto/recital.
+MADRID_MUSIC_RE = re.compile(r'Musica|Concierto|Jazz|Gospel|Flamenco|Rock|Pop|Clasica|Opera|Zarzuela')
 
 
 # ── Utilidades ────────────────────────────────────────────────────────────────
@@ -508,6 +510,16 @@ class NewsMatcher:
             return ['(artista argentino o uruguayo sin identificar)']
         return None
 
+    def match_agenda(self, title, text):
+        """Actividad de una agenda municipal (ya en España y de música). El artista tiene que estar en el
+        TÍTULO: en las descripciones largas salen nombres de pila y colaboraciones («ha tocado con…»).
+        La descripción solo sirve para detectar «argentino/uruguayo»."""
+        t = norm(title)
+        found = sorted({name for rx, name in self.plain if rx.search(t)} | {name for rx, name in self.cased if rx.search(title)})
+        if found:
+            return found
+        return ['(artista argentino o uruguayo sin identificar)'] if RIO_WORD_RE.search(norm(f'{title} {text}')) else None
+
 
 def scan_news(feeds, artists, news, today, log):
     """Añade a news['items'] las noticias nuevas que encajan. Devuelve las nuevas."""
@@ -531,8 +543,86 @@ def scan_news(feeds, artists, news, today, log):
             entry = {'title': it['title'], 'link': it['link'], 'source': f['name'], 'country': f.get('country', ''),
                      'date': it['date'] or today, 'artists': artists_found, 'found': today}
             news.setdefault('items', []).append(entry); known.add(it['link']); new.append(entry)
+    prune_news(news, today)
+    return new
+
+
+def prune_news(news, today):
     cutoff = add_days(today, -NEWS_KEEP_DAYS)
-    news['items'] = sorted((i for i in news.get('items', []) if i['found'] >= cutoff), key=lambda i: (i['date'], i['found']), reverse=True)
+    keep = [i for i in news.get('items', [])
+            if (i.get('end', i['date']) >= today if i.get('kind') == 'agenda' else i['found'] >= cutoff)]
+    news['items'] = sorted(keep, key=lambda i: (i['date'], i['found']), reverse=True)
+
+
+# ── Agendas municipales (datos abiertos oficiales) ───────────────────────────
+
+BCN_SQL = 'https://opendata-ajuntament.barcelona.cat/data/api/action/datastore_search_sql'
+
+
+def agenda_madrid(src, today):
+    d = json.loads(http_get(src['url'], min_interval=1.0))
+    out = []
+    for x in d.get('@graph', []):
+        start, end = (x.get('dtstart') or '')[:10], (x.get('dtend') or x.get('dtstart') or '')[:10]
+        if not start or end < today:
+            continue
+        text = clean(x.get('description'))
+        kind = (x.get('@type') or '').rsplit('/', 1)[-1]
+        if not (MADRID_MUSIC_RE.search(kind) or GIG_RE.search(norm(x.get('title', '')))):
+            continue
+        out.append({'title': clean(x.get('title')), 'text': text, 'start': start, 'end': end,
+                    'time': (x.get('time') or '').strip(), 'place': clean(x.get('event-location')),
+                    'link': x.get('link') or x.get('@id', '')})
+    return out
+
+
+def agenda_barcelona(src, today):
+    sql = (f'SELECT DISTINCT ON (register_id) register_id, name, start_date, end_date, addresses_place, body '
+           f'FROM "{src["resource"]}" WHERE secondary_filters_fullpath ILIKE \'%Música%\' AND end_date >= \'{today}\' '
+           f'ORDER BY register_id LIMIT 5000')
+    rows = json.loads(http_get(BCN_SQL, {'sql': sql}, min_interval=1.0))['result']['records']
+    out = []
+    for r in rows:
+        rid = (r.get('register_id') or '').lstrip('\ufeff').strip()
+        out.append({'title': clean(r.get('name')), 'text': clean(r.get('body'))[:3000],
+                    'start': (r.get('start_date') or '')[:10], 'end': (r.get('end_date') or '')[:10], 'time': '',
+                    'place': clean(r.get('addresses_place')), 'link': f'https://guia.barcelona.cat/es/detall/_{rid}.html'})
+    return out
+
+
+AGENDA_READERS = {'madrid-datos': agenda_madrid, 'bcn-datos': agenda_barcelona}
+
+
+def scan_agendas(cfg, artists, news, today, log, force=False):
+    """Una vez al día: actividades de música de las agendas municipales que mencionan a un
+    artista rioplatense (o «argentino/uruguayo»). Devuelve las nuevas."""
+    if not force and news.get('agendas_checked') == today:
+        return []
+    matcher = NewsMatcher(artists)
+    known = {i['link'] for i in news.get('items', [])}
+    published = read_data()[0]
+    new = []
+    for src in cfg.get('agendas', []):
+        try:
+            acts = AGENDA_READERS[src['type']](src, today)
+        except (RuntimeError, KeyError, ValueError) as e:
+            log.append(f'Agendas: no se ha podido leer {src["name"]} ({e})')
+            continue
+        for a in acts:
+            if not a['link'] or a['link'] in known or not a['start']:
+                continue
+            found = matcher.match_agenda(a['title'], a['text'])
+            if not found:
+                continue
+            end = a['end'] or a['start']
+            if any(norm(c['artist']) in {norm(f) for f in found} and a['start'] <= c['date'] <= end for c in published):
+                continue  # ya está publicado en data.js
+            entry = {'kind': 'agenda', 'title': a['title'], 'link': a['link'], 'source': src['name'], 'country': 'ES',
+                     'date': max(a['start'], today), 'end': a['end'] or a['start'], 'place': a['place'],
+                     'artists': found, 'found': today}
+            news.setdefault('items', []).append(entry); known.add(a['link']); new.append(entry)
+    news['agendas_checked'] = today
+    prune_news(news, today)
     return new
 
 
@@ -551,6 +641,21 @@ def fdate(d, weekday=True):
 def line(c):
     return (f'- **{c["artist"]}** — {fdate(c["date"])}{" · " + c["time"] if c.get("time") else ""} · '
             f'{c["city"]} · {c["venue"]}' + (f' — [entradas]({c["url"]})' if c.get('url') else ''))
+
+
+def agenda_line(n):
+    when = fdate(n['date']) + (f' → {fdate(n["end"], False)}' if n.get('end') and n['end'] != n['date'] else '')
+    return (f'- {when} · [{n["title"]}]({n["link"]}){" · " + n["place"] if n.get("place") else ""} — '
+            f'{n["source"]} · 🎯 {", ".join(n["artists"])}')
+
+
+def render_agendas(items, title):
+    if not items:
+        return ''
+    return '\n'.join([f'### 🗓️ {title} ({len(items)})',
+                      'Actividades de música de las agendas municipales (datos abiertos) que mencionan a un artista rioplatense '
+                      'o a músicos argentinos o uruguayos. Si encajan, se pueden añadir a mano a `data.js` (o pedírselo a Claude).', '']
+                     + [agenda_line(n) for n in sorted(items, key=lambda n: n['date'])]) + '\n'
 
 
 def news_line(n):
@@ -580,7 +685,10 @@ def render_news(items, title):
 
 
 def render_issue(review, news):
-    parts = [render_review(review.get('items', [])), render_news(news.get('items', []), 'Noticias sobre giras por España')]
+    items = news.get('items', [])
+    parts = [render_review(review.get('items', [])),
+             render_news([i for i in items if i.get('kind') != 'agenda'], 'Noticias sobre giras por España'),
+             render_agendas([i for i in items if i.get('kind') == 'agenda'], 'En agendas municipales')]
     parts = [p for p in parts if p]
     if not parts:
         return ''
@@ -606,7 +714,8 @@ def build_report(rep, stats, new_news, review, log, today, tm_ran):
             out += [render_review(review)]
     else:
         out += ['Sin clave de Ticketmaster: no se han revisado los conciertos (data.js no cambia). Solo se han leído las noticias.', '']
-    out += [render_news(new_news, 'Noticias nuevas') or 'Ninguna noticia nueva sobre giras por España.\n']
+    out += [render_news([n for n in new_news if n.get('kind') != 'agenda'], 'Noticias nuevas') or 'Ninguna noticia nueva sobre giras por España.\n']
+    out += [render_agendas([n for n in new_news if n.get('kind') == 'agenda'], 'Nuevas en agendas municipales')]
     if log:
         out += ['### Avisos'] + [f'- {x}' for x in log] + ['']
     return '\n'.join(out)
@@ -622,7 +731,8 @@ def main():
     ap.add_argument('--tm-fixture', help='usar este JSON (lista de eventos de la API) en vez de llamar a Ticketmaster')
     ap.add_argument('--today', help='fecha de hoy AAAA-MM-DD (para pruebas)')
     ap.add_argument('--no-lookups', action='store_true', help='no consultar Wikidata ni MusicBrainz')
-    ap.add_argument('--no-news', action='store_true', help='no leer las noticias')
+    ap.add_argument('--no-news', action='store_true', help='no leer las noticias ni las agendas')
+    ap.add_argument('--force-agendas', action='store_true', help='leer las agendas aunque ya se hayan leído hoy')
     ap.add_argument('--dry-run', action='store_true', help='no escribir ningún fichero del repositorio')
     a = ap.parse_args()
 
@@ -632,8 +742,11 @@ def main():
     review = load_json(REVIEW, {'items': []})
     log = []
 
-    new_news = [] if a.no_news else scan_news(load_json(FEEDS, {'feeds': []}), artists, news, today, log)
-    print(f'Noticias: {len(new_news)} nuevas, {len(news["items"])} en seguimiento')
+    feeds_cfg = load_json(FEEDS, {'feeds': []})
+    new_news = [] if a.no_news else scan_news(feeds_cfg, artists, news, today, log)
+    new_agenda = [] if a.no_news else scan_agendas(feeds_cfg, artists, news, today, log, force=a.force_agendas)
+    print(f'Noticias: {len(new_news)} nuevas · Agendas: {len(new_agenda)} nuevas · {len(news["items"])} en seguimiento')
+    new_news = new_news + new_agenda
 
     rep, stats, tm_ran = None, {'tm': 0, 'queries': 0}, False
     if not a.news_only:
@@ -660,7 +773,9 @@ def main():
     if not a.dry_run:
         save_json(NEWS, news, indent=1)
     report = build_report(rep, stats, new_news, review['items'] if tm_ran else [], log, today, tm_ran) if not a.news_only \
-        else (render_news(new_news, 'Noticias nuevas') or 'Ninguna noticia nueva.\n') + ''.join(f'- {x}\n' for x in log)
+        else ((render_news([n for n in new_news if n.get('kind') != 'agenda'], 'Noticias nuevas') or 'Ninguna noticia nueva.\n')
+              + render_agendas([n for n in new_news if n.get('kind') == 'agenda'], 'Nuevas en agendas municipales')
+              + ''.join(f'- {x}\n' for x in log))
     print(report)
     if a.report:
         Path(a.report).write_text(report, encoding='utf-8')
