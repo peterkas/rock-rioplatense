@@ -1,26 +1,29 @@
 #!/usr/bin/env python3
-"""Actualización semanal de Rock Rioplatense.
+"""Actualización automática de Rock Rioplatense.
 
-1. Descarga de la API oficial de Ticketmaster (Discovery API) los conciertos de música en
-   España de los próximos 12 meses.
-2. Clasifica a cada artista:
-   - en tools/update/artists.json (vigilados)  -> sus conciertos se añaden solos
-     (salvo los marcados "ambiguous", que van a revisión);
-   - en "exclude"                              -> se ignoran;
-   - desconocidos                              -> se consulta su país en Wikidata y, si no
-     aparece, en MusicBrainz (APIs abiertas). Si es argentino o uruguayo, va a revisión;
-     nunca se publica sin que una persona lo confirme. Los resultados se guardan en
-     tools/update/cache.json para no repetir consultas.
-3. Fusiona con data.js: añade conciertos nuevos, marca cancelados/aplazados, completa hora y
-   precio que falten, quita los conciertos pasados y mueve el periodo cubierto a hoy + 12 meses.
-4. Escribe un informe (--report) y, aparte, lo que necesita revisión humana (--review).
+Modo semanal (por defecto):
+ 1. Ticketmaster (API oficial Discovery): conciertos de música en España a 12 meses.
+ 2. Clasifica a cada artista con tools/update/artists.json:
+    vigilados -> sus conciertos se añaden solos; "ambiguous" -> a revisión; "exclude" -> fuera;
+    desconocidos -> país según Wikidata y, si no aparece, MusicBrainz (caché en cache.json).
+    Los argentinos/uruguayos detectados van a revisión; nunca se publican solos.
+ 3. Fusiona con data.js: nuevos, cancelados/aplazados, hora y precio que falten, quita los pasados,
+    periodo = hoy + 12 meses. Guarda lo pendiente de revisión en review.json.
+ Sin clave de Ticketmaster, se salta este paso (y no toca data.js) y solo revisa noticias.
 
-Solo usa la biblioteca estándar de Python. La clave de Ticketmaster se lee de la variable de
-entorno TICKETMASTER_API_KEY (en GitHub, un secret) o, en un Mac, del llavero
-(servicio "rock-rioplatense-ticketmaster").
+Noticias (siempre; solas con --news-only):
+ Lee los RSS / sitemaps de noticias de medios argentinos y uruguayos (feeds.json) y guarda en
+ news.json las noticias que mencionan a un artista rioplatense, España y un concierto o gira.
+ Nunca se publican solas: van a la incidencia de revisión.
+
+--issue FICHERO escribe el texto de la incidencia «Revisar artistas detectados» (vacío si no hay
+nada pendiente). Solo usa la biblioteca estándar. Clave de Ticketmaster: variable
+TICKETMASTER_API_KEY o, en un Mac, el llavero (servicio "rock-rioplatense-ticketmaster").
 """
 import argparse
 import datetime as dt
+import email.utils
+import html
 import json
 import os
 import re
@@ -31,13 +34,14 @@ import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 DATA = ROOT / 'data.js'
-ARTISTS = HERE / 'artists.json'
-CACHE = HERE / 'cache.json'
+ARTISTS, CACHE, FEEDS = HERE / 'artists.json', HERE / 'cache.json', HERE / 'feeds.json'
+NEWS, REVIEW = HERE / 'news.json', HERE / 'review.json'
 
 UA = 'RockRioplatense/1.0 ( https://github.com/peterkas/rock-rioplatense )'
 TM_URL = 'https://app.ticketmaster.com/discovery/v2/events.json'
@@ -53,6 +57,20 @@ PACKAGE_RE = re.compile(r'\b(vip|paquete|package|upgrade|experiencia|experience|
 SKIP_RE = re.compile(r'\b(parking|aparcamiento|merchandising|guardarropa|bus|autob[uú]s)\b', re.I)
 TM_STATUS = {'cancelled': 'cancelado', 'postponed': 'aplazado'}
 CACHE_DAYS = {'found': 365, 'none': 120}
+
+# Noticias: España (o gira europea) + concierto. Se aplican al texto normalizado (sin tildes).
+SPAIN_RE = re.compile(r'\b(espana|espanola|espanoles|madrid|barcelona|valencia|sevilla|bilbao|malaga|zaragoza|murcia|alicante|'
+                      r'palma de mallorca|mallorca|ibiza|granada|cordoba espana|a coruna|coruna|vigo|santiago de compostela|gijon|'
+                      r'oviedo|santander|pamplona|valladolid|salamanca|tenerife|gran canaria|benidorm|marbella|gira europea|'
+                      r'gira por europa|tour europeo|europe tour|europa 20\d\d)\b')
+SHOW_RE = re.compile(r'\b(gira|giras|concierto|conciertos|recital|recitales|show|shows|tour|festival|fechas|escenario|'
+                     r'actuara|actuaran|se presentara|se presentaran|tocara|tocaran|entradas)\b')
+RIO_WORD_RE = re.compile(r'\b(argentin[oa]s?|urugua[yi][oa]?s?|rioplatense)\b')
+# Sin artista vigilado, la noticia tiene que hablar claramente de música en directo.
+GIG_RE = re.compile(r'\b(concierto|conciertos|recital|recitales|gira|giras|tour)\b')
+MUSIC_WORD_RE = re.compile(r'\b(musica|musico|musicos|musical|banda|bandas|cantante|cantantes|cantautor|cantautora|rapero|rapera|'
+                           r'trap|rock|cumbia|cuarteto|tango|candombe|murga|folclore|folklore|disco|album|orquesta|dj)\b')
+NEWS_MAX_AGE_DAYS, NEWS_KEEP_DAYS = 21, 45
 
 
 # ── Utilidades ────────────────────────────────────────────────────────────────
@@ -76,33 +94,45 @@ def add_days(d, n):
     return (dt.date.fromisoformat(d) + dt.timedelta(days=n)).isoformat()
 
 
+def load_json(path, default):
+    return json.loads(path.read_text(encoding='utf-8')) if path.exists() else default
+
+
+def save_json(path, obj, indent=1):
+    path.write_text(json.dumps(obj, ensure_ascii=False, indent=indent) + '\n', encoding='utf-8')
+
+
 _last_call = {}
 
 
-def http_json(url, params, min_interval=0.3, retries=4):
+def http_get(url, params=None, min_interval=0.3, retries=4, accept='application/json'):
     """GET con User-Agent identificable, espaciado por host y reintentos ante 429/5xx."""
     host = urllib.parse.urlsplit(url).netloc
-    full = url + '?' + urllib.parse.urlencode(params)
+    full = url + ('?' + urllib.parse.urlencode(params) if params else '')
     for attempt in range(retries):
         wait = _last_call.get(host, 0) + min_interval - time.monotonic()
         if wait > 0:
             time.sleep(wait)
         _last_call[host] = time.monotonic()
-        req = urllib.request.Request(full, headers={'User-Agent': UA, 'Accept': 'application/json'})
+        req = urllib.request.Request(full, headers={'User-Agent': UA, 'Accept': accept})
         try:
             with urllib.request.urlopen(req, timeout=30) as r:
-                return json.load(r)
+                return r.read()
         except urllib.error.HTTPError as e:
             if e.code in (429, 500, 502, 503, 504) and attempt < retries - 1:
                 time.sleep(2 * 2 ** attempt)
                 continue
             # Nunca se incluye la URL en el error: puede contener la clave de la API.
             raise RuntimeError(f'{host}: HTTP {e.code}') from None
-        except urllib.error.URLError as e:
+        except (urllib.error.URLError, TimeoutError) as e:
             if attempt < retries - 1:
                 time.sleep(2 * 2 ** attempt)
                 continue
-            raise RuntimeError(f'{host}: {e.reason}') from None
+            raise RuntimeError(f'{host}: {getattr(e, "reason", e)}') from None
+
+
+def http_json(url, params, min_interval=0.3):
+    return json.loads(http_get(url, params, min_interval))
 
 
 # ── data.js ──────────────────────────────────────────────────────────────────
@@ -223,7 +253,7 @@ def tm_event(ev):
 
 class Classifier:
     def __init__(self, artists, cache, today, lookups=True, log=None):
-        self.watch, self.ambiguous, self.exclude = {}, {}, set()
+        self.watch, self.ambiguous = {}, {}
         for a in artists['artists']:
             for n in [a['name'], *a.get('aliases', [])]:
                 (self.ambiguous if a.get('ambiguous') else self.watch)[norm(n)] = a
@@ -397,16 +427,125 @@ def merge(concerts, events, clf, today):
     return rep
 
 
-# ── Informe ──────────────────────────────────────────────────────────────────
+def review_items(rep):
+    """Lo pendiente de revisión, en un formato que se puede guardar en review.json."""
+    items = []
+    for r in sorted(rep['review'].values(), key=lambda r: min(r['events'])):
+        info = r['info'] or {}
+        if r['kind'] == 'ambiguous':
+            why = f'vigilado, pero con nombre ambiguo: {info.get("note", "puede ser otro artista")}'
+        else:
+            flags = ''.join(FLAG.get(c, c) for c in info.get('countries', []))
+            why = f'{flags} según {info.get("via", "?")}' + (f': «{info["desc"]}»' if info.get('desc') else '')
+        items.append({'name': r['name'], 'why': why, 'events': [
+            {'date': d, 'city': ev['city'], 'venue': ev['venue'], 'url': ev['url']} for (d, _), ev in sorted(r['events'].items())]})
+    return items
+
+
+# ── Noticias (RSS / sitemaps de noticias) ────────────────────────────────────
+
+A = '{http://www.w3.org/2005/Atom}'
+SM = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
+NW = '{http://www.google.com/schemas/sitemap-news/0.9}'
+
+
+def parse_date(s):
+    s = (s or '').strip()
+    if not s:
+        return None
+    try:
+        return email.utils.parsedate_to_datetime(s).date().isoformat()
+    except (TypeError, ValueError):
+        pass
+    m = re.match(r'(\d{4}-\d{2}-\d{2})', s)
+    return m.group(1) if m else None
+
+
+def clean(s):
+    return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', html.unescape(s or '')))).strip()
+
+
+def parse_feed(raw, kind):
+    root = ET.fromstring(raw)
+    out = []
+    if kind == 'news-sitemap':
+        for u in root.findall(f'{SM}url'):
+            out.append({'title': clean(u.findtext(f'{NW}news/{NW}title')), 'link': (u.findtext(f'{SM}loc') or '').strip(),
+                        'date': parse_date(u.findtext(f'{NW}news/{NW}publication_date') or u.findtext(f'{SM}lastmod')), 'text': ''})
+        return out
+    for it in root.iter('item'):
+        out.append({'title': clean(it.findtext('title')), 'link': (it.findtext('link') or '').strip(),
+                    'date': parse_date(it.findtext('pubDate') or it.findtext('{http://purl.org/dc/elements/1.1/}date')),
+                    'text': clean(it.findtext('description'))[:1500]})
+    for it in root.iter(f'{A}entry'):
+        link = next((l.get('href') for l in it.findall(f'{A}link') if l.get('rel', 'alternate') == 'alternate'), '')
+        out.append({'title': clean(it.findtext(f'{A}title')), 'link': link or '',
+                    'date': parse_date(it.findtext(f'{A}published') or it.findtext(f'{A}updated')),
+                    'text': clean(it.findtext(f'{A}summary') or it.findtext(f'{A}content'))[:1500]})
+    return out
+
+
+class NewsMatcher:
+    def __init__(self, artists):
+        self.plain, self.cased = [], []
+        for a in artists['artists']:
+            for n in [a['name'], *a.get('aliases', [])]:
+                if a.get('commonWord') and n == a['name']:
+                    # Palabra corriente: solo cuenta escrita tal cual, con mayúscula.
+                    self.cased.append((re.compile(rf'(?<![\wÀ-ÿ]){re.escape(n)}(?![\wÀ-ÿ])'), a['name']))
+                elif len(norm(n)) >= 3:
+                    self.plain.append((re.compile(rf'\b{re.escape(norm(n))}\b'), a['name']))
+
+    def match(self, title, text):
+        raw = f'{title} \n {text}'
+        t = norm(raw)
+        if not (SPAIN_RE.search(t) and SHOW_RE.search(t)):
+            return None
+        found = sorted({name for rx, name in self.plain if rx.search(t)} | {name for rx, name in self.cased if rx.search(raw)})
+        if found:
+            return found
+        if RIO_WORD_RE.search(t) and GIG_RE.search(t) and MUSIC_WORD_RE.search(t):
+            return ['(artista argentino o uruguayo sin identificar)']
+        return None
+
+
+def scan_news(feeds, artists, news, today, log):
+    """Añade a news['items'] las noticias nuevas que encajan. Devuelve las nuevas."""
+    matcher = NewsMatcher(artists)
+    known = {i['link'] for i in news.get('items', [])}
+    oldest = add_days(today, -NEWS_MAX_AGE_DAYS)
+    new = []
+    for f in feeds['feeds']:
+        try:
+            items = parse_feed(http_get(f['url'], min_interval=1.0, accept='application/rss+xml, application/xml, text/xml, */*'),
+                               f.get('type', 'rss'))
+        except (RuntimeError, ET.ParseError) as e:
+            log.append(f'Noticias: no se ha podido leer {f["name"]} ({e})')
+            continue
+        for it in items:
+            if not it['link'] or it['link'] in known or (it['date'] and it['date'] < oldest):
+                continue
+            artists_found = matcher.match(it['title'], it['text'])
+            if not artists_found:
+                continue
+            entry = {'title': it['title'], 'link': it['link'], 'source': f['name'], 'country': f.get('country', ''),
+                     'date': it['date'] or today, 'artists': artists_found, 'found': today}
+            news.setdefault('items', []).append(entry); known.add(it['link']); new.append(entry)
+    cutoff = add_days(today, -NEWS_KEEP_DAYS)
+    news['items'] = sorted((i for i in news.get('items', []) if i['found'] >= cutoff), key=lambda i: (i['date'], i['found']), reverse=True)
+    return new
+
+
+# ── Informes ─────────────────────────────────────────────────────────────────
 
 WD = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom']
 MO = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 FLAG = {'AR': '🇦🇷', 'UY': '🇺🇾', 'MX': '🇲🇽', 'ES': '🇪🇸'}
 
 
-def fdate(d):
+def fdate(d, weekday=True):
     x = dt.date.fromisoformat(d)
-    return f'{WD[x.weekday()]} {x.day} {MO[x.month - 1]} {x.year}'
+    return (f'{WD[x.weekday()]} ' if weekday else '') + f'{x.day} {MO[x.month - 1]} {x.year}'
 
 
 def line(c):
@@ -414,90 +553,119 @@ def line(c):
             f'{c["city"]} · {c["venue"]}' + (f' — [entradas]({c["url"]})' if c.get('url') else ''))
 
 
-def build_report(rep, stats, log, today):
-    out = [f'## Actualización automática — {fdate(today)}', '',
-           f'Fuente: API oficial de Ticketmaster ({stats["tm"]} eventos de música en España revisados). '
-           f'Nacionalidades: Wikidata y MusicBrainz ({stats["queries"]} consultas nuevas).', '']
-    sec = [('➕ Añadidos', rep['added'], line),
-           ('✏️ Cambios', rep['updated'], lambda u: line(u[0]) + f' — {", ".join(u[1])}'),
-           ('➖ Quitados por haber pasado', rep['removed'], line),
-           ('⚠️ Ya no aparecen en Ticketmaster (comprobar si se han cancelado)', rep['missing'], line)]
-    for title, items, fn in sec:
-        if items:
-            out += [f'### {title} ({len(items)})'] + [fn(x) for x in items] + ['']
-    if not any(items for _, items, _ in sec):
-        out += ['Sin cambios en los conciertos publicados.', '']
-    review = build_review(rep)
-    if review:
-        out += [review]
-    if log:
-        out += ['### Avisos'] + [f'- {x}' for x in log] + ['']
-    return '\n'.join(out)
+def news_line(n):
+    return (f'- [{n["title"]}]({n["link"]}) — {FLAG.get(n.get("country"), "")} {n["source"]} · {fdate(n["date"], False)}'
+            f' · 🎯 {", ".join(n["artists"])}')
 
 
-def build_review(rep):
-    items = sorted(rep['review'].values(), key=lambda r: min(r['events']))
+def render_review(items):
     if not items:
         return ''
-    out = [f'### 🔍 Para revisar: posibles artistas rioplatenses ({len(items)})',
+    out = [f'### 🔍 Posibles artistas rioplatenses con conciertos en España ({len(items)})',
            'No se han publicado. Si son argentinos o uruguayos, añádelos a `tools/update/artists.json` '
            '(o pídeselo a Claude) y la próxima actualización publicará sus conciertos; si no, añádelos a `exclude`.', '']
     for r in items:
-        info = r['info'] or {}
-        if r['kind'] == 'ambiguous':
-            why = f'vigilado, pero con nombre ambiguo: {info.get("note", "puede ser otro artista")}'
-        else:
-            flags = ''.join(FLAG.get(c, c) for c in info.get('countries', []))
-            why = f'{flags} según {info.get("via", "?")}' + (f': «{info["desc"]}»' if info.get('desc') else '')
-        out.append(f'- **{r["name"]}** — {why}')
-        for (d, _), ev in sorted(r['events'].items()):
-            out.append(f'  - {fdate(d)} · {ev["city"]} · {ev["venue"]} — [ficha]({ev["url"]})')
+        out.append(f'- **{r["name"]}** — {r["why"]}')
+        out += [f'  - {fdate(e["date"])} · {e["city"]} · {e["venue"]} — [ficha]({e["url"]})' for e in r['events']]
     return '\n'.join(out) + '\n'
+
+
+def render_news(items, title):
+    if not items:
+        return ''
+    return '\n'.join([f'### 📰 {title} ({len(items)})',
+                      'Noticias de medios argentinos y uruguayos que mencionan a un artista rioplatense, España y un concierto o gira. '
+                      'Si anuncian fechas, se pueden añadir a mano a `data.js` (o pedírselo a Claude).', '']
+                     + [news_line(n) for n in items]) + '\n'
+
+
+def render_issue(review, news):
+    parts = [render_review(review.get('items', [])), render_news(news.get('items', []), 'Noticias sobre giras por España')]
+    parts = [p for p in parts if p]
+    if not parts:
+        return ''
+    return ('Esta incidencia la mantienen las tareas automáticas «Actualizar (semanal)» y «Noticias». '
+            '**Nada de lo que aparece aquí se ha publicado.**\n\n' + '\n'.join(parts))
+
+
+def build_report(rep, stats, new_news, review, log, today, tm_ran):
+    out = [f'## Actualización automática — {fdate(today)}', '']
+    if tm_ran:
+        out += [f'Fuente: API oficial de Ticketmaster ({stats["tm"]} eventos de música en España revisados). '
+                f'Nacionalidades: Wikidata y MusicBrainz ({stats["queries"]} consultas nuevas).', '']
+        sec = [('➕ Añadidos', rep['added'], line),
+               ('✏️ Cambios', rep['updated'], lambda u: line(u[0]) + f' — {", ".join(u[1])}'),
+               ('➖ Quitados por haber pasado', rep['removed'], line),
+               ('⚠️ Ya no aparecen en Ticketmaster (comprobar si se han cancelado)', rep['missing'], line)]
+        for title, items, fn in sec:
+            if items:
+                out += [f'### {title} ({len(items)})'] + [fn(x) for x in items] + ['']
+        if not any(items for _, items, _ in sec):
+            out += ['Sin cambios en los conciertos publicados.', '']
+        if review:
+            out += [render_review(review)]
+    else:
+        out += ['Sin clave de Ticketmaster: no se han revisado los conciertos (data.js no cambia). Solo se han leído las noticias.', '']
+    out += [render_news(new_news, 'Noticias nuevas') or 'Ninguna noticia nueva sobre giras por España.\n']
+    if log:
+        out += ['### Avisos'] + [f'- {x}' for x in log] + ['']
+    return '\n'.join(out)
 
 
 # ── Principal ────────────────────────────────────────────────────────────────
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--report', help='escribe aquí el informe completo (Markdown)')
-    ap.add_argument('--review', help='escribe aquí solo lo que necesita revisión (vacío si nada)')
+    ap.add_argument('--news-only', action='store_true', help='solo leer las noticias (no consulta Ticketmaster)')
+    ap.add_argument('--report', help='escribe aquí el informe (Markdown)')
+    ap.add_argument('--issue', help='escribe aquí el texto de la incidencia de revisión (vacío si no hay nada)')
     ap.add_argument('--tm-fixture', help='usar este JSON (lista de eventos de la API) en vez de llamar a Ticketmaster')
     ap.add_argument('--today', help='fecha de hoy AAAA-MM-DD (para pruebas)')
     ap.add_argument('--no-lookups', action='store_true', help='no consultar Wikidata ni MusicBrainz')
-    ap.add_argument('--dry-run', action='store_true', help='no escribir data.js ni cache.json')
+    ap.add_argument('--no-news', action='store_true', help='no leer las noticias')
+    ap.add_argument('--dry-run', action='store_true', help='no escribir ningún fichero del repositorio')
     a = ap.parse_args()
 
     today = a.today or dt.datetime.now(dt.timezone(dt.timedelta(hours=1))).date().isoformat()
-    concerts, consts = read_data()
-    artists = json.loads(ARTISTS.read_text(encoding='utf-8'))
-    cache = json.loads(CACHE.read_text(encoding='utf-8')) if CACHE.exists() else {}
+    artists = load_json(ARTISTS, {})
+    news = load_json(NEWS, {'items': []})
+    review = load_json(REVIEW, {'items': []})
     log = []
-    end = add_days(today, 365)
 
-    if a.tm_fixture:
-        raw = json.loads(Path(a.tm_fixture).read_text(encoding='utf-8'))
-    else:
-        key = tm_key()
-        if not key:
-            sys.exit('Falta la clave de Ticketmaster: variable TICKETMASTER_API_KEY o llavero '
-                     '"rock-rioplatense-ticketmaster".')
-        raw = tm_fetch(key, today, end, log)
-    events = [tm_event(e) for e in raw if e.get('id')]
-    print(f'Ticketmaster: {len(events)} eventos de música en España ({today} → {end})')
+    new_news = [] if a.no_news else scan_news(load_json(FEEDS, {'feeds': []}), artists, news, today, log)
+    print(f'Noticias: {len(new_news)} nuevas, {len(news["items"])} en seguimiento')
 
-    clf = Classifier(artists, cache, today, lookups=not a.no_lookups, log=log)
-    rep = merge(concerts, events, clf, today)
-    consts.update(WINDOW_START=today, WINDOW_END=end, UPDATED=today)
+    rep, stats, tm_ran = None, {'tm': 0, 'queries': 0}, False
+    if not a.news_only:
+        key = None if a.tm_fixture else tm_key()
+        if a.tm_fixture or key:
+            concerts, consts = read_data()
+            cache = load_json(CACHE, {})
+            end = add_days(today, 365)
+            raw = json.loads(Path(a.tm_fixture).read_text(encoding='utf-8')) if a.tm_fixture else tm_fetch(key, today, end, log)
+            events = [tm_event(e) for e in raw if e.get('id')]
+            print(f'Ticketmaster: {len(events)} eventos de música en España ({today} → {end})')
+            clf = Classifier(artists, cache, today, lookups=not a.no_lookups, log=log)
+            rep = merge(concerts, events, clf, today)
+            consts.update(WINDOW_START=today, WINDOW_END=end, UPDATED=today)
+            review = {'generated': today, 'items': review_items(rep)}
+            stats, tm_ran = {'tm': len(events), 'queries': clf.queries}, True
+            if not a.dry_run:
+                write_data(concerts, consts)
+                save_json(CACHE, dict(sorted(cache.items())))
+                save_json(REVIEW, review, indent=1)
+        else:
+            print('Sin clave de Ticketmaster (TICKETMASTER_API_KEY): no se revisan los conciertos esta vez.')
 
-    report = build_report(rep, {'tm': len(events), 'queries': clf.queries}, log, today)
+    if not a.dry_run:
+        save_json(NEWS, news, indent=1)
+    report = build_report(rep, stats, new_news, review['items'] if tm_ran else [], log, today, tm_ran) if not a.news_only \
+        else (render_news(new_news, 'Noticias nuevas') or 'Ninguna noticia nueva.\n') + ''.join(f'- {x}\n' for x in log)
     print(report)
     if a.report:
         Path(a.report).write_text(report, encoding='utf-8')
-    if a.review:
-        Path(a.review).write_text(build_review(rep), encoding='utf-8')
-    if not a.dry_run:
-        write_data(concerts, consts)
-        CACHE.write_text(json.dumps(dict(sorted(cache.items())), ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    if a.issue:
+        Path(a.issue).write_text(render_issue(review, news), encoding='utf-8')
 
 
 if __name__ == '__main__':

@@ -1,12 +1,12 @@
 # Actualización semanal automática (lunes, 07:00 en España en invierno):
 #  1. tools/update/update.py consulta la API oficial de Ticketmaster y actualiza data.js
-#     (conciertos nuevos de los artistas vigilados, cancelaciones, pasados fuera, periodo +12 meses).
+#     (conciertos nuevos de los artistas vigilados, cancelaciones, pasados fuera, periodo +12 meses)
+#     y lee también las noticias de medios argentinos y uruguayos.
 #  2. Valida y hace la prueba de humo; si algo falla, no se guarda nada.
-#  3. Sube los cambios a main y lanza "Publicar".
-#  4. Los artistas detectados que no están en la lista (o con nombre ambiguo) NO se publican:
-#     se listan en la incidencia "Revisar artistas detectados" (etiqueta "revisar").
-# Requiere el secret TICKETMASTER_API_KEY (Settings → Secrets and variables → Actions).
-# Si aún no existe, la tarea se salta sin error y lo indica en el resumen de la ejecución.
+#  3. Sube los cambios a main y, si han cambiado los conciertos, lanza "Publicar".
+#  4. Lo que necesita revisión (artistas detectados, nombres ambiguos, noticias) va a la
+#     incidencia «Revisar artistas detectados» (etiqueta "revisar"). Nunca se publica solo.
+# Sin el secret TICKETMASTER_API_KEY no se tocan los conciertos: solo se revisan las noticias.
 name: Actualizar (semanal)
 
 on:
@@ -20,7 +20,7 @@ permissions:
   actions: write
 
 concurrency:
-  group: actualizar
+  group: actualizar-datos
   cancel-in-progress: false
 
 jobs:
@@ -30,69 +30,36 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - name: ¿Hay clave de Ticketmaster?
-        id: key
-        env:
-          TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
-        run: |
-          if [ -z "$TICKETMASTER_API_KEY" ]; then
-            echo "::notice::Sin clave de Ticketmaster (secret TICKETMASTER_API_KEY): no se actualiza nada esta semana."
-            echo "Sin clave de Ticketmaster todavía: no se ha actualizado nada. Añade el secret TICKETMASTER_API_KEY cuando aprueben la cuenta." >> "$GITHUB_STEP_SUMMARY"
-            echo "ok=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "ok=true" >> "$GITHUB_OUTPUT"
-          fi
-
       - uses: actions/checkout@v4
-        if: steps.key.outputs.ok == 'true'
 
       - uses: actions/setup-node@v4
-        if: steps.key.outputs.ok == 'true'
         with:
           node-version: 20
 
-      - name: Consultar Ticketmaster y actualizar data.js
-        if: steps.key.outputs.ok == 'true'
+      - name: Ticketmaster, noticias y data.js
         env:
           TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
-        run: python3 tools/update/update.py --report "$RUNNER_TEMP/informe.md" --review "$RUNNER_TEMP/revisar.md"
+        run: python3 tools/update/update.py --report "$RUNNER_TEMP/informe.md" --issue "$RUNNER_TEMP/incidencia.md"
 
       - name: Validar y prueba de humo
-        if: steps.key.outputs.ok == 'true'
         run: ./tools/test.sh "$(TZ=Europe/Madrid date +%F)"
 
       - name: Guardar y publicar
-        if: steps.key.outputs.ok == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data.js tools/update/cache.json
+          git add data.js tools/update/cache.json tools/update/review.json tools/update/news.json
           if git diff --cached --quiet; then echo "Sin cambios"; exit 0; fi
+          DATA_CHANGED=$(git diff --cached --quiet -- data.js && echo no || echo yes)
           { echo "Actualización automática $(TZ=Europe/Madrid date +%F)"; echo; head -c 60000 "$RUNNER_TEMP/informe.md"; } > "$RUNNER_TEMP/msg.txt"
           git commit -q -F "$RUNNER_TEMP/msg.txt"
-          git push
-          gh workflow run publicar.yml --ref main
+          git pull -q --rebase origin main
+          git push -q
+          if [ "$DATA_CHANGED" = yes ]; then gh workflow run publicar.yml --ref main; fi
 
       - name: Incidencia «Revisar artistas detectados»
-        if: steps.key.outputs.ok == 'true'
-        run: |
-          gh label create revisar --color FCD116 --description "Artistas detectados que necesitan revisión" --force
-          OPEN=$(gh issue list --label revisar --state open --json number -q '.[0].number')
-          if [ -s "$RUNNER_TEMP/revisar.md" ]; then
-            if [ -z "$OPEN" ]; then
-              gh issue create --label revisar --title "Revisar artistas detectados" --body-file "$RUNNER_TEMP/revisar.md"
-            else
-              CUR=$(gh issue view "$OPEN" --json body -q .body)
-              NEW=$(cat "$RUNNER_TEMP/revisar.md")
-              if [ "$CUR" != "$NEW" ]; then
-                gh issue edit "$OPEN" --body-file "$RUNNER_TEMP/revisar.md"
-                gh issue comment "$OPEN" --body "La lista para revisar ha cambiado ($(TZ=Europe/Madrid date +%F))."
-              fi
-            fi
-          elif [ -n "$OPEN" ]; then
-            gh issue close "$OPEN" --comment "Nada pendiente de revisar esta semana. ✅"
-          fi
+        run: sh tools/update/issue.sh "$RUNNER_TEMP/incidencia.md"
 
       - name: Resumen en la ejecución
-        if: always() && steps.key.outputs.ok == 'true'
+        if: always()
         run: cat "$RUNNER_TEMP/informe.md" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true

@@ -1,0 +1,48 @@
+# Cada 3 horas lee los RSS / sitemaps de noticias de medios argentinos y uruguayos
+# (tools/update/feeds.json) y guarda en tools/update/news.json las noticias que mencionan a un
+# artista rioplatense, España y un concierto o gira. Algunos RSS solo guardan los últimos 10-20
+# artículos (unas horas), por eso se leen a menudo. Las noticias NO se publican en la web: van a
+# la incidencia «Revisar artistas detectados». No necesita ninguna clave.
+name: Noticias
+
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: actualizar-datos
+  cancel-in-progress: false
+
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Leer noticias
+        run: python3 tools/update/update.py --news-only --report "$RUNNER_TEMP/informe.md" --issue "$RUNNER_TEMP/incidencia.md"
+
+      - name: Guardar
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/update/news.json
+          if git diff --cached --quiet; then echo "Sin noticias nuevas"; exit 0; fi
+          git commit -q -m "Noticias: $(TZ=Europe/Madrid date '+%F %H:%M')"
+          git pull -q --rebase origin main
+          git push -q
+
+      - name: Incidencia «Revisar artistas detectados»
+        run: sh tools/update/issue.sh "$RUNNER_TEMP/incidencia.md"
+
+      - name: Resumen en la ejecución
+        if: always()
+        run: cat "$RUNNER_TEMP/informe.md" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true

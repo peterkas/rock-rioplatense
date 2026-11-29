@@ -16,26 +16,39 @@ Conciertos de artistas argentinos y uruguayos (rock, pop, urbano, folk, cumbia, 
 | `data.js` | **Datos**: conciertos (`concerts`) y fechas del periodo. Campos documentados al principio |
 | `lib.js` | Fechas, géneros, países: lógica compartida por la página y el generador de `.ics` |
 | `index.html` | La app: estilos, lógica y texto de novedades del pie |
+| `tools/update/` | Tareas automáticas: `update.py`, `artists.json` (vigilados), `feeds.json` (medios), `news.json`, `review.json`, `cache.json` |
 | `tools/build-ics.sh` | Valida `data.js` y genera `ics/` (un `.ics` por concierto). `ics/` no se sube: lo genera GitHub al publicar |
 | `tools/test.sh` | Pruebas locales: validación + `.ics` + prueba de humo de la página (`./tools/test.sh [AAAA-MM-DD]`) |
-| `.github/workflows/` | `actualizar.yml` (cada lunes: Ticketmaster → data.js → publicar) · `publicar.yml` (valida, genera y publica en cada push) · `recordatorio.yml` (aviso si la actualización lleva 14+ días sin completarse) |
+| `.github/workflows/` | `actualizar.yml` (cada lunes: Ticketmaster → data.js → publicar) · `noticias.yml` (cada 3 horas: RSS de prensa rioplatense → revisión) · `publicar.yml` (valida, genera y publica en cada push) · `recordatorio.yml` (aviso si la actualización lleva 14+ días sin completarse) |
 | `manifest.webmanifest`, `sw.js`, `icons/` | Instalación como app y funcionamiento sin conexión |
 
-## Actualización automática (cada lunes)
+## Actualización automática
 
-`.github/workflows/actualizar.yml` ejecuta `tools/update/update.py`, que:
+### Conciertos: cada lunes (`.github/workflows/actualizar.yml`)
+
+`tools/update/update.py`:
 
 1. Descarga de la **API oficial de Ticketmaster** (Discovery API) los conciertos de música en España de los próximos 12 meses.
 2. Clasifica a cada artista con `tools/update/artists.json`:
    - **vigilados** → sus conciertos se añaden y publican solos (cancelados y aplazados se marcan; los pasados se quitan);
    - **ambiguos** (`"ambiguous": true`, p. ej. *Airbag*, que también es un grupo malagueño) → a revisión;
    - **desconocidos** → se consulta su país en **Wikidata** y **MusicBrainz** (APIs abiertas). Si es argentino o uruguayo, va a revisión: **nunca se publica sin confirmación**. Las consultas se guardan en `tools/update/cache.json`.
-3. Valida, sube los cambios y lanza **Publicar**.
-4. Lo que necesita revisión aparece en la incidencia **«Revisar artistas detectados»** (etiqueta `revisar`). Para aceptar a un artista, añádelo a `artists` en `artists.json`; para descartarlo, a `exclude`.
+3. Valida, sube los cambios y, si cambian los conciertos, lanza **Publicar**.
 
-Requiere el secret `TICKETMASTER_API_KEY` (Settings → Secrets and variables → Actions). En un Mac, el script también lee la clave del llavero (servicio `rock-rioplatense-ticketmaster`).
+Requiere el secret `TICKETMASTER_API_KEY` (Settings → Secrets and variables → Actions); sin él, no se tocan los conciertos. En un Mac, el script también lee la clave del llavero (servicio `rock-rioplatense-ticketmaster`).
 
-Probar sin tocar nada: `python3 tools/update/update.py --dry-run` (o `--tm-fixture tools/update/tests/fixture-tm.json --today 2026-12-03 --dry-run` sin clave).
+### Noticias: cada 3 horas (`.github/workflows/noticias.yml`)
+
+Lee los RSS (o sitemaps de noticias) de medios argentinos y uruguayos listados en `tools/update/feeds.json` (El Observador, Montevideo Portal, El País, la diaria, Indie Hoy, La Nación, Clarín, Página/12, Infobae) y guarda en `tools/update/news.json` las que mencionan a un artista rioplatense, España (o una gira europea) y un concierto. Las palabras corrientes que también son nombres de artistas (`"commonWord": true`: *Trueno*, *Buitres*, *Airbag*…) solo cuentan escritas con mayúscula. No necesita clave. Se lee a menudo porque algunos RSS solo guardan los últimos 10–20 artículos.
+
+### Revisión
+
+Todo lo que necesita una decisión humana (artistas detectados, nombres ambiguos y noticias) aparece en la incidencia **«Revisar artistas detectados»** (etiqueta `revisar`), que mantiene `tools/update/issue.sh`; se cierra sola cuando no queda nada. Para aceptar a un artista, añádelo a `artists` en `artists.json`; para descartarlo, a `exclude`. Las noticias no se publican nunca solas: si anuncian fechas, se añaden a mano.
+
+### Probar sin tocar nada
+
+- `python3 tools/update/update.py --news-only --dry-run` (noticias reales)
+- `python3 tools/update/update.py --tm-fixture tools/update/tests/fixture-tm.json --today 2026-12-03 --dry-run --no-news` (Ticketmaster de ejemplo, sin clave)
 
 ## Actualizar a mano
 

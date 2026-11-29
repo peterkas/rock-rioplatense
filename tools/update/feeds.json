@@ -1,0 +1,17 @@
+{
+  "_info": "Medios argentinos y uruguayos que lee la tarea «Noticias» cada 3 horas (tools/update/update.py --news-only). type: rss (RSS 2.0 o Atom) o news-sitemap (sitemap de noticias de Google, para medios sin RSS). Comprobado el 2026-11-29: ninguno excluye a los agentes de Claude/Anthropic en su robots.txt.",
+  "feeds": [
+    {"name": "El Observador", "country": "UY", "type": "news-sitemap", "url": "https://www.elobservador.com.uy/sitemap-news.xml"},
+    {"name": "Montevideo Portal", "country": "UY", "type": "rss", "url": "https://www.montevideo.com.uy/anxml.aspx?58"},
+    {"name": "Montevideo Portal · Tiempo Libre", "country": "UY", "type": "rss", "url": "https://www.montevideo.com.uy/anxml.aspx?60"},
+    {"name": "El País (Uruguay)", "country": "UY", "type": "rss", "url": "https://www.elpais.com.uy/rss/"},
+    {"name": "la diaria", "country": "UY", "type": "rss", "url": "https://ladiaria.com.uy/feeds/articulos/"},
+    {"name": "Indie Hoy", "country": "AR", "type": "rss", "url": "https://indiehoy.com/feed/"},
+    {"name": "La Nación · Espectáculos", "country": "AR", "type": "rss", "url": "https://www.lanacion.com.ar/arc/outboundfeeds/rss/category/espectaculos/?outputType=xml"},
+    {"name": "Clarín · Espectáculos", "country": "AR", "type": "rss", "url": "https://www.clarin.com/rss/espectaculos/"},
+    {"name": "Página/12", "country": "AR", "type": "rss", "url": "https://www.pagina12.com.ar/arc/outboundfeeds/rss/?outputType=xml"},
+    {"name": "Infobae · Teleshow", "country": "AR", "type": "rss", "url": "https://www.infobae.com/arc/outboundfeeds/rss/category/teleshow/"},
+    {"name": "Infobae · Cultura", "country": "AR", "type": "rss", "url": "https://www.infobae.com/arc/outboundfeeds/rss/category/cultura/"},
+    {"name": "Infobae · España", "country": "AR", "type": "rss", "url": "https://www.infobae.com/arc/outboundfeeds/rss/category/espana/"}
+  ]
+}
