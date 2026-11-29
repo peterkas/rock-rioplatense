@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- Versión "maskable" (Android recorta en círculo): franjas uruguayas y el sol centrado -->
+  <defs>
+    <g id="rays">
+      <path d="M-9 -54 L0 -96 L9 -54 Z"/>
+      <path d="M-7 -54 Q-16 -76 -3 -92 Q8 -76 7 -54 Z" transform="rotate(22.5)"/>
+    </g>
+  </defs>
+  <rect width="512" height="512" fill="#FFFFFF"/>
+  <g fill="#0038A8">
+    <rect x="0" y="56.9"  width="512" height="56.9"/>
+    <rect x="0" y="170.7" width="512" height="56.9"/>
+    <rect x="0" y="284.4" width="512" height="56.9"/>
+    <rect x="0" y="398.2" width="512" height="56.9"/>
+  </g>
+  <circle cx="256" cy="256" r="150" fill="#FFFFFF"/>
+  <g transform="translate(256 256) scale(1.4)" fill="#FCD116" stroke="#7B3F00" stroke-width="4">
+    <use href="#rays"/>
+    <use href="#rays" transform="rotate(45)"/>
+    <use href="#rays" transform="rotate(90)"/>
+    <use href="#rays" transform="rotate(135)"/>
+    <use href="#rays" transform="rotate(180)"/>
+    <use href="#rays" transform="rotate(225)"/>
+    <use href="#rays" transform="rotate(270)"/>
+    <use href="#rays" transform="rotate(315)"/>
+    <circle r="50"/>
+  </g>
+</svg>

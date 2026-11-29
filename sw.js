@@ -7,7 +7,7 @@
 // - Ficheros .ics: directos al servidor (los abre el Calendario del sistema).
 // - Fuentes de Google: se sirve la copia guardada y se refresca en segundo plano.
 // Sube VERSION si cambias la lista de ficheros precargados.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const NET_TIMEOUT_MS = 3000;
 const CACHE = `rock-rioplatense-${VERSION}`;
 const PRECACHE = [
@@ -18,6 +18,8 @@ const PRECACHE = [
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './icons/icon-maskable-192.png',
+  './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
   './icons/favicon-32.png'
 ];
