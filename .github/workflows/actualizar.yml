@@ -6,6 +6,7 @@
 #  4. Los artistas detectados que no están en la lista (o con nombre ambiguo) NO se publican:
 #     se listan en la incidencia "Revisar artistas detectados" (etiqueta "revisar").
 # Requiere el secret TICKETMASTER_API_KEY (Settings → Secrets and variables → Actions).
+# Si aún no existe, la tarea se salta sin error y lo indica en el resumen de la ejecución.
 name: Actualizar (semanal)
 
 on:
@@ -29,21 +30,39 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
+      - name: ¿Hay clave de Ticketmaster?
+        id: key
+        env:
+          TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
+        run: |
+          if [ -z "$TICKETMASTER_API_KEY" ]; then
+            echo "::notice::Sin clave de Ticketmaster (secret TICKETMASTER_API_KEY): no se actualiza nada esta semana."
+            echo "Sin clave de Ticketmaster todavía: no se ha actualizado nada. Añade el secret TICKETMASTER_API_KEY cuando aprueben la cuenta." >> "$GITHUB_STEP_SUMMARY"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/checkout@v4
+        if: steps.key.outputs.ok == 'true'
 
       - uses: actions/setup-node@v4
+        if: steps.key.outputs.ok == 'true'
         with:
           node-version: 20
 
       - name: Consultar Ticketmaster y actualizar data.js
+        if: steps.key.outputs.ok == 'true'
         env:
           TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
         run: python3 tools/update/update.py --report "$RUNNER_TEMP/informe.md" --review "$RUNNER_TEMP/revisar.md"
 
       - name: Validar y prueba de humo
+        if: steps.key.outputs.ok == 'true'
         run: ./tools/test.sh "$(TZ=Europe/Madrid date +%F)"
 
       - name: Guardar y publicar
+        if: steps.key.outputs.ok == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -55,6 +74,7 @@ jobs:
           gh workflow run publicar.yml --ref main
 
       - name: Incidencia «Revisar artistas detectados»
+        if: steps.key.outputs.ok == 'true'
         run: |
           gh label create revisar --color FCD116 --description "Artistas detectados que necesitan revisión" --force
           OPEN=$(gh issue list --label revisar --state open --json number -q '.[0].number')
@@ -74,5 +94,5 @@ jobs:
           fi
 
       - name: Resumen en la ejecución
-        if: always()
+        if: always() && steps.key.outputs.ok == 'true'
         run: cat "$RUNNER_TEMP/informe.md" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
