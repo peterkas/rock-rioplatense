@@ -601,6 +601,8 @@ def scan_agendas(cfg, artists, news, today, log, force=False):
     matcher = NewsMatcher(artists)
     known = {i['link'] for i in news.get('items', [])}
     published = read_data()[0]
+    published_links = {c.get('url') for c in published}
+    news['items'] = [i for i in news.get('items', []) if i['link'] not in published_links]
     new = []
     for src in cfg.get('agendas', []):
         try:
@@ -609,7 +611,7 @@ def scan_agendas(cfg, artists, news, today, log, force=False):
             log.append(f'Agendas: no se ha podido leer {src["name"]} ({e})')
             continue
         for a in acts:
-            if not a['link'] or a['link'] in known or not a['start']:
+            if not a['link'] or a['link'] in known or a['link'] in published_links or not a['start']:
                 continue
             found = matcher.match_agenda(a['title'], a['text'])
             if not found:
