@@ -1,0 +1,370 @@
+[
+ {
+  "id": "TEST1",
+  "name": "TINI - FUTTTURA TOUR",
+  "url": "https://www.ticketmaster.es/event/TEST1",
+  "dates": {
+   "start": {
+    "localDate": "2027-01-26",
+    "localTime": "20:00:00"
+   },
+   "status": {
+    "code": "onsale"
+   }
+  },
+  "_embedded": {
+   "venues": [
+    {
+     "name": "Movistar Arena",
+     "city": {
+      "name": "Madrid"
+     }
+    }
+   ],
+   "attractions": [
+    {
+     "name": "Tini"
+    }
+   ]
+  },
+  "priceRanges": [
+   {
+    "type": "standard",
+    "currency": "EUR",
+    "min": 69,
+    "max": 138
+   }
+  ]
+ },
+ {
+  "id": "TEST2",
+  "name": "TINI - Paquete VIP",
+  "url": "https://www.ticketmaster.es/event/TEST2",
+  "dates": {
+   "start": {
+    "localDate": "2027-01-26",
+    "localTime": "20:00:00"
+   },
+   "status": {
+    "code": "onsale"
+   }
+  },
+  "_embedded": {
+   "venues": [
+    {
+     "name": "Movistar Arena",
+     "city": {
+      "name": "Madrid"
+     }
+    }
+   ],
+   "attractions": [
+    {
+     "name": "Tini"
+    }
+   ]
+  },
+  "priceRanges": [
+   {
+    "type": "standard",
+    "currency": "EUR",
+    "min": 212,
+    "max": 424
+   }
+  ]
+ },
+ {
+  "id": "TEST3",
+  "name": "No Te Va Gustar",
+  "url": "https://www.ticketmaster.es/event/TEST3",
+  "dates": {
+   "start": {
+    "localDate": "2027-05-20",
+    "localTime": "21:00:00"
+   },
+   "status": {
+    "code": "onsale"
+   }
+  },
+  "_embedded": {
+   "venues": [
+    {
+     "name": "WiZink Center",
+     "city": {
+      "name": "Madrid"
+     }
+    }
+   ],
+   "attractions": [
+    {
+     "name": "No Te Va Gustar"
+    }
+   ]
+  },
+  "priceRanges": [
+   {
+    "type": "standard",
+    "currency": "EUR",
+    "min": 45.5,
+    "max": 91.0
+   }
+  ]
+ },
+ {
+  "id": "TEST4",
+  "name": "Catupecu Machu",
+  "url": "https://www.ticketmaster.es/event/TEST4",
+  "dates": {
+   "start": {
+    "localDate": "2026-12-04",
+    "localTime": "21:30:00"
+   },
+   "status": {
+    "code": "cancelled"
+   }
+  },
+  "_embedded": {
+   "venues": [
+    {
+     "name": "Sala Rock City",
+     "city": {
+      "name": "Valencia"
+     }
+    }
+   ],
+   "attractions": [
+    {
+     "name": "Catupecu Machu"
+    }
+   ]
+  },
+  "priceRanges": [
+   {
+    "type": "standard",
+    "currency": "EUR",
+    "min": 38.99,
+    "max": 77.98
+   }
+  ]
+ },
+ {
+  "id": "TEST5",
+  "name": "Airbag - Gira 2027",
+  "url": "https://www.ticketmaster.es/event/TEST5",
+  "dates": {
+   "start": {
+    "localDate": "2027-02-10",
+    "localTime": "21:00:00"
+   },
+   "status": {
+    "code": "onsale"
+   }
+  },
+  "_embedded": {
+   "venues": [
+    {
+     "name": "Sala Planta Baja",
+     "city": {
+      "name": "Granada"
+     }
+    }
+   ],
+   "attractions": [
+    {
+     "name": "Airbag"
+    }
+   ]
+  },
+  "priceRanges": [
+   {
+    "type": "standard",
+    "currency": "EUR",
+    "min": 22,
+    "max": 44
+   }
+  ]
+ },
+ {
+  "id": "TEST6",
+  "name": "Nahuel Pennisi en concierto",
+  "url": "https://www.ticketmaster.es/event/TEST6",
+  "dates": {
+   "start": {
+    "localDate": "2027-03-03",
+    "localTime": "20:30:00"
+   },
+   "status": {
+    "code": "onsale"
+   }
+  },
+  "_embedded": {
+   "venues": [
+    {
+     "name": "Teatro Lara",
+     "city": {
+      "name": "Madrid"
+     }
+    }
+   ],
+   "attractions": [
+    {
+     "name": "Nahuel Pennisi"
+    }
+   ]
+  },
+  "priceRanges": [
+   {
+    "type": "standard",
+    "currency": "EUR",
+    "min": 30,
+    "max": 60
+   }
+  ]
+ },
+ {
+  "id": "TEST7",
+  "name": "Coldplay",
+  "url": "https://www.ticketmaster.es/event/TEST7",
+  "dates": {
+   "start": {
+    "localDate": "2027-06-12",
+    "localTime": "21:00:00"
+   },
+   "status": {
+    "code": "onsale"
+   }
+  },
+  "_embedded": {
+   "venues": [
+    {
+     "name": "Estadi Olímpic",
+     "city": {
+      "name": "Barcelona"
+     }
+    }
+   ],
+   "attractions": [
+    {
+     "name": "Coldplay"
+    }
+   ]
+  },
+  "priceRanges": [
+   {
+    "type": "standard",
+    "currency": "EUR",
+    "min": 80,
+    "max": 160
+   }
+  ]
+ },
+ {
+  "id": "TEST8",
+  "name": "Parking - TINI",
+  "url": "https://www.ticketmaster.es/event/TEST8",
+  "dates": {
+   "start": {
+    "localDate": "2027-01-26",
+    "localTime": null
+   },
+   "status": {
+    "code": "onsale"
+   }
+  },
+  "_embedded": {
+   "venues": [
+    {
+     "name": "Movistar Arena",
+     "city": {
+      "name": "Madrid"
+     }
+    }
+   ],
+   "attractions": [
+    {
+     "name": "Tini"
+    }
+   ]
+  },
+  "priceRanges": [
+   {
+    "type": "standard",
+    "currency": "EUR",
+    "min": 15,
+    "max": 30
+   }
+  ]
+ },
+ {
+  "id": "TEST9",
+  "name": "Festival Ejemplo 2027",
+  "url": "https://www.ticketmaster.es/event/TEST9",
+  "dates": {
+   "start": {
+    "localDate": "2027-07-10",
+    "localTime": "18:00:00"
+   },
+   "status": {
+    "code": "onsale"
+   }
+  },
+  "_embedded": {
+   "venues": [
+    {
+     "name": "Recinto Ferial",
+     "city": {
+      "name": "Madrid"
+     }
+    }
+   ],
+   "attractions": [
+    {
+     "name": "Duki"
+    },
+    {
+     "name": "Viva Suecia"
+    }
+   ]
+  },
+  "priceRanges": [
+   {
+    "type": "standard",
+    "currency": "EUR",
+    "min": 55,
+    "max": 110
+   }
+  ]
+ },
+ {
+  "id": "TEST10",
+  "name": "Jorge Drexler - Taracá",
+  "url": "https://www.ticketmaster.es/event/TEST10",
+  "dates": {
+   "start": {
+    "localDate": "2027-06-01",
+    "localTime": "21:00:00"
+   },
+   "status": {
+    "code": "onsale"
+   }
+  },
+  "_embedded": {
+   "venues": [
+    {
+     "name": "Cartuja Center",
+     "city": {
+      "name": "Sevilla"
+     }
+    }
+   ]
+  },
+  "priceRanges": [
+   {
+    "type": "standard",
+    "currency": "EUR",
+    "min": 40,
+    "max": 80
+   }
+  ]
+ }
+]

@@ -1,0 +1,78 @@
+# Actualización semanal automática (lunes, 07:00 en España en invierno):
+#  1. tools/update/update.py consulta la API oficial de Ticketmaster y actualiza data.js
+#     (conciertos nuevos de los artistas vigilados, cancelaciones, pasados fuera, periodo +12 meses).
+#  2. Valida y hace la prueba de humo; si algo falla, no se guarda nada.
+#  3. Sube los cambios a main y lanza "Publicar".
+#  4. Los artistas detectados que no están en la lista (o con nombre ambiguo) NO se publican:
+#     se listan en la incidencia "Revisar artistas detectados" (etiqueta "revisar").
+# Requiere el secret TICKETMASTER_API_KEY (Settings → Secrets and variables → Actions).
+name: Actualizar (semanal)
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: actualizar
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Consultar Ticketmaster y actualizar data.js
+        env:
+          TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
+        run: python3 tools/update/update.py --report "$RUNNER_TEMP/informe.md" --review "$RUNNER_TEMP/revisar.md"
+
+      - name: Validar y prueba de humo
+        run: ./tools/test.sh "$(TZ=Europe/Madrid date +%F)"
+
+      - name: Guardar y publicar
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data.js tools/update/cache.json
+          if git diff --cached --quiet; then echo "Sin cambios"; exit 0; fi
+          { echo "Actualización automática $(TZ=Europe/Madrid date +%F)"; echo; head -c 60000 "$RUNNER_TEMP/informe.md"; } > "$RUNNER_TEMP/msg.txt"
+          git commit -q -F "$RUNNER_TEMP/msg.txt"
+          git push
+          gh workflow run publicar.yml --ref main
+
+      - name: Incidencia «Revisar artistas detectados»
+        run: |
+          gh label create revisar --color FCD116 --description "Artistas detectados que necesitan revisión" --force
+          OPEN=$(gh issue list --label revisar --state open --json number -q '.[0].number')
+          if [ -s "$RUNNER_TEMP/revisar.md" ]; then
+            if [ -z "$OPEN" ]; then
+              gh issue create --label revisar --title "Revisar artistas detectados" --body-file "$RUNNER_TEMP/revisar.md"
+            else
+              CUR=$(gh issue view "$OPEN" --json body -q .body)
+              NEW=$(cat "$RUNNER_TEMP/revisar.md")
+              if [ "$CUR" != "$NEW" ]; then
+                gh issue edit "$OPEN" --body-file "$RUNNER_TEMP/revisar.md"
+                gh issue comment "$OPEN" --body "La lista para revisar ha cambiado ($(TZ=Europe/Madrid date +%F))."
+              fi
+            fi
+          elif [ -n "$OPEN" ]; then
+            gh issue close "$OPEN" --comment "Nada pendiente de revisar esta semana. ✅"
+          fi
+
+      - name: Resumen en la ejecución
+        if: always()
+        run: cat "$RUNNER_TEMP/informe.md" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true

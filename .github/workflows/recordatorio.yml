@@ -1,4 +1,5 @@
-# Cada lunes comprueba la fecha UPDATED de data.js. Si los datos tienen 14 días o más,
+# Red de seguridad: cada lunes comprueba UPDATED en data.js. Si tiene 14 días o más (la tarea
+# automática semanal lleva dos semanas sin completarse),
 # abre una incidencia "Toca actualizar" (GitHub te avisa por email / app). Cuando se
 # actualiza, cierra las que siguieran abiertas.
 name: Recordatorio de actualización
@@ -32,7 +33,7 @@ jobs:
               gh label create actualizacion --color C79BD6 --description "Recordatorio de actualización semanal" --force
               gh issue create --label actualizacion \
                 --title "Toca actualizar Rock Rioplatense (datos de hace $DAYS días)" \
-                --body "La última revisión de fuentes es del **$UPDATED**. Abre Claude Code y pide que actualice Rock Rioplatense. Esta incidencia se cerrará sola tras la actualización."
+                --body "La última actualización de los datos es del **$UPDATED**. La tarea automática «Actualizar (semanal)» debería ejecutarse cada lunes: revisa la pestaña Actions por si falla (por ejemplo, la clave de Ticketmaster). Esta incidencia se cerrará sola cuando vuelva a funcionar."
             else
               echo "Ya hay una incidencia abierta: $OPEN"
             fi

@@ -33,6 +33,7 @@
     if (c.time !== undefined && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(c.time)) err(`${where}: time debe ser HH:MM`);
     if (!/^https:\/\/\S+$/.test(c.url || '')) err(`${where}: url debe ser una URL https`);
     if (c.status !== undefined && !['cancelado', 'aplazado'].includes(c.status)) err(`${where}: status debe ser cancelado | aplazado`);
+    if (c.refs !== undefined && (!Array.isArray(c.refs) || c.refs.some(r => typeof r !== 'string' || !/^[a-z]+:\S+$/.test(r)))) err(`${where}: refs debe ser una lista de "fuente:id"`);
     ['price', 'tour', 'note', 'region'].forEach(k => {
       if (c[k] !== undefined && (typeof c[k] !== 'string' || !c[k].trim())) err(`${where}: ${k} debe ser texto`);
     });
