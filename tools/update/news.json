@@ -1,4 +1,16 @@
 {
- "items": [],
- "agendas_checked": "2026-12-01"
+ "items": [
+  {
+   "title": "The Brian Jonestown Massacre volverán a España en mayo",
+   "link": "https://www.mondosonoro.com/noticias-actualidad-musical/brian-jonestown-massacre-gira-mayo/",
+   "source": "Mondo Sonoro",
+   "country": "ES",
+   "date": "2026-12-01",
+   "artists": [
+    "Massacre"
+   ],
+   "found": "2026-12-02"
+  }
+ ],
+ "agendas_checked": "2026-12-02"
 }
