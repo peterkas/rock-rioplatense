@@ -1,6 +1,20 @@
 {
  "items": [
   {
+   "kind": "agenda",
+   "title": "Tango y otras yerbas",
+   "link": "http://www.madrid.es/sites/v/index.jsp?vgnextchannel=ca9671ee4a9eb410VgnVCM100000171f5a0aRCRD&vgnextoid=98280f192ab32a10VgnVCM200000f921e388RCRD",
+   "source": "Agenda municipal de Madrid",
+   "country": "ES",
+   "date": "2026-12-05",
+   "end": "2026-12-05",
+   "place": "Centro Cultural Hortaleza",
+   "artists": [
+    "(artista argentino o uruguayo sin identificar)"
+   ],
+   "found": "2026-12-04"
+  },
+  {
    "title": "The Brian Jonestown Massacre volverán a España en mayo",
    "link": "https://www.mondosonoro.com/noticias-actualidad-musical/brian-jonestown-massacre-gira-mayo/",
    "source": "Mondo Sonoro",
@@ -12,5 +26,5 @@
    "found": "2026-12-02"
   }
  ],
- "agendas_checked": "2026-12-03"
+ "agendas_checked": "2026-12-04"
 }
