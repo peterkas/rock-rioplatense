@@ -487,6 +487,19 @@ def parse_feed(raw, kind):
     return out
 
 
+PRECEDING_NAME_RE = re.compile(r'[\wÀ-ÿ,][ \t]+[A-ZÀ-Ý][\wÀ-ÿ]*[ \t]+$')
+
+
+def cased_hit(rx, raw):
+    """Coincidencia de un nombre que es palabra corriente («Massacre», «Trueno»), salvo si va pegada a
+    otra palabra con mayúscula delante que no abre la frase: entonces forma parte de un nombre más largo
+    («The Brian Jonestown Massacre»). «Vuelve Massacre…» o «Concierto de Massacre» sí cuentan."""
+    for m in rx.finditer(raw):
+        if not PRECEDING_NAME_RE.search(raw[max(0, m.start() - 40):m.start()]):
+            return True
+    return False
+
+
 class NewsMatcher:
     def __init__(self, artists):
         self.plain, self.cased = [], []
@@ -503,7 +516,7 @@ class NewsMatcher:
         t = norm(raw)
         if not (SPAIN_RE.search(t) and SHOW_RE.search(t)):
             return None
-        found = sorted({name for rx, name in self.plain if rx.search(t)} | {name for rx, name in self.cased if rx.search(raw)})
+        found = sorted({name for rx, name in self.plain if rx.search(t)} | {name for rx, name in self.cased if cased_hit(rx, raw)})
         if found:
             return found
         if RIO_WORD_RE.search(t) and GIG_RE.search(t) and MUSIC_WORD_RE.search(t):
@@ -515,7 +528,7 @@ class NewsMatcher:
         TÍTULO: en las descripciones largas salen nombres de pila y colaboraciones («ha tocado con…»).
         La descripción solo sirve para detectar «argentino/uruguayo»."""
         t = norm(title)
-        found = sorted({name for rx, name in self.plain if rx.search(t)} | {name for rx, name in self.cased if rx.search(title)})
+        found = sorted({name for rx, name in self.plain if rx.search(t)} | {name for rx, name in self.cased if cased_hit(rx, title)})
         if found:
             return found
         return ['(artista argentino o uruguayo sin identificar)'] if RIO_WORD_RE.search(norm(f'{title} {text}')) else None
