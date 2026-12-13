@@ -1,5 +1,5 @@
 {
-  "_info": "Artistas vigilados por la actualización semanal (tools/update/update.py). Sus conciertos en España se añaden y publican solos. 'ambiguous': true = el nombre coincide con otros artistas; sus conciertos se mandan a revisión en vez de publicarse. 'exclude' = nombres descartados tras revisarlos (no se vuelven a proponer). 'aliases' = otras formas en que aparece el nombre en las ticketeras. 'commonWord': true = el nombre también es una palabra o un nombre de pila corriente; en las noticias solo cuenta si aparece escrito con mayúscula.",
+  "_info": "Artistas argentinos y uruguayos que vigila la actualización semanal (Claude, ver tools/update/ACTUALIZAR.md) y la lectura de noticias y agendas (tools/update/update.py). 'ambiguous': true = el nombre coincide con otros artistas; hay que comprobar que el concierto es del artista rioplatense. 'exclude' = nombres descartados tras revisarlos (no se vuelven a proponer). 'aliases' = otras formas en que aparece el nombre. 'commonWord': true = el nombre también es una palabra o un nombre de pila corriente; en las noticias solo cuenta si aparece escrito con mayúscula.",
   "artists": [
     {"name": "Andrés Calamaro", "country": "AR", "genre": "rock"},
     {"name": "Fito Páez", "country": "AR", "genre": "rock"},

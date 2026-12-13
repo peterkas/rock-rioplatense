@@ -1,12 +1,12 @@
-# Red de seguridad: cada lunes comprueba UPDATED en data.js. Si tiene 14 días o más (la tarea
-# automática semanal lleva dos semanas sin completarse),
+# Red de seguridad: cada lunes por la tarde comprueba UPDATED en data.js. Si tiene 14 días o más (la
+# actualización semanal de Claude lleva dos semanas sin completarse),
 # abre una incidencia "Toca actualizar" (GitHub te avisa por email / app). Cuando se
 # actualiza, cierra las que siguieran abiertas.
 name: Recordatorio de actualización
 
 on:
   schedule:
-    - cron: '0 7 * * 1'   # lunes, 07:00 UTC (8:00 en León en invierno)
+    - cron: '0 15 * * 1'   # lunes, 15:00 UTC (16:00 en España en invierno), tras la actualización de las 8:00
   workflow_dispatch:
 
 permissions:
@@ -33,7 +33,7 @@ jobs:
               gh label create actualizacion --color C79BD6 --description "Recordatorio de actualización semanal" --force
               gh issue create --label actualizacion \
                 --title "Toca actualizar Rock Rioplatense (datos de hace $DAYS días)" \
-                --body "La última actualización de los datos es del **$UPDATED**. La tarea automática «Actualizar (semanal)» debería ejecutarse cada lunes: revisa la pestaña Actions por si falla (por ejemplo, la clave de Ticketmaster). Esta incidencia se cerrará sola cuando vuelva a funcionar."
+                --body "La última actualización de los datos es del **$UPDATED**. La actualización semanal (rutina de Claude «Rock Rioplatense · actualización semanal», lunes 8:00) debería completarse cada semana: revisa sus ejecuciones en claude.ai/code/routines y la pestaña Actions («Integrar actualización»). Esta incidencia se cerrará sola cuando vuelva a funcionar."
             else
               echo "Ya hay una incidencia abierta: $OPEN"
             fi

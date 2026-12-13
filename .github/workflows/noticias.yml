@@ -1,8 +1,9 @@
-# Cada 3 horas lee los RSS / sitemaps de noticias de medios argentinos y uruguayos
+# Cada 3 horas lee los RSS / sitemaps de noticias de medios argentinos, uruguayos y españoles
 # (tools/update/feeds.json) y guarda en tools/update/news.json las noticias que mencionan a un
-# artista rioplatense, España y un concierto o gira. Algunos RSS solo guardan los últimos 10-20
-# artículos (unas horas), por eso se leen a menudo. Las noticias NO se publican en la web: van a
-# la incidencia «Revisar artistas detectados». No necesita ninguna clave.
+# artista rioplatense, España y un concierto o gira; una vez al día, también las agendas municipales
+# de Madrid y Barcelona. Algunos RSS solo guardan los últimos 10-20 artículos (unas horas), por eso
+# se leen a menudo. Nada se publica en la web: son pistas para la actualización semanal (Claude) y
+# para la incidencia «Revisar artistas detectados». No necesita ninguna clave.
 name: Noticias
 
 on:
@@ -28,7 +29,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Leer noticias
-        run: python3 tools/update/update.py --news-only --report "$RUNNER_TEMP/informe.md" --issue "$RUNNER_TEMP/incidencia.md"
+        run: python3 tools/update/update.py --report "$RUNNER_TEMP/informe.md" --issue "$RUNNER_TEMP/incidencia.md"
 
       - name: Guardar
         run: |

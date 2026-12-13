@@ -1,0 +1,60 @@
+# Integra la actualización semanal que hace Claude (rutina en la nube, lunes 8:00).
+# Claude sube sus cambios a una rama claude/actualizacion-AAAA-MM-DD. Este flujo:
+#  1. comprueba que solo toca los ficheros de datos (data.js, artists.json, dismissed.json);
+#  2. la coloca encima de main, valida y hace la prueba de humo;
+#  3. la sube a main, lanza «Publicar» y borra la rama.
+# Si algo falla, main no cambia y la rama se queda para revisarla a mano.
+name: Integrar actualización
+
+on:
+  push:
+    branches: ['claude/**']
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: actualizar-datos
+  cancel-in-progress: false
+
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Solo ficheros de datos
+        run: |
+          git fetch -q origin main
+          CHANGED=$(git diff --name-only origin/main...HEAD)
+          echo "$CHANGED"
+          [ -n "$CHANGED" ] || { echo "La rama no cambia nada"; exit 1; }
+          BAD=$(echo "$CHANGED" | grep -vxE 'data\.js|tools/update/artists\.json|tools/update/dismissed\.json' || true)
+          if [ -n "$BAD" ]; then echo "::error::La actualización toca ficheros que no son de datos: $BAD"; exit 1; fi
+
+      - name: Encima de main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rebase -q origin/main
+
+      - name: Validar y prueba de humo
+        run: ./tools/test.sh "$(TZ=Europe/Madrid date +%F)"
+
+      - name: Subir a main y publicar
+        run: |
+          git push -q origin HEAD:main
+          gh workflow run publicar.yml --ref main
+          git push -q origin --delete "$BRANCH"
+          { echo "## Actualización integrada"; echo; git log --format='%B' -1; } >> "$GITHUB_STEP_SUMMARY"

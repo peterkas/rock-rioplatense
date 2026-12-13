@@ -1,7 +1,7 @@
 // Datos de Rock Rioplatense: conciertos de artistas argentinos y uruguayos en España.
 //
 // FORMATO: la lista `concerts` está en JSON estricto (comillas dobles, sin comas al final)
-// porque la mantiene la tarea semanal tools/update/update.py. Si la editas a mano, respeta
+// porque se edita con tools/update/update.py (write_data). Si la editas a mano, respeta
 // ese formato y ejecuta ./tools/test.sh antes de subir.
 //
 // Un concierto = una fecha en una ciudad (una gira de 6 fechas son 6 entradas).
@@ -16,7 +16,7 @@
 //   tour      (opcional) gira o disco que presenta      note (opcional) aclaración breve
 //   status    (opcional) "cancelado" | "aplazado"
 //   source    dominios separados por " · "
-//   refs      (opcional) identificadores en las fuentes ("tm:<id de Ticketmaster>"), para
+//   refs      (opcional) identificadores en las fuentes ("mad:<id>", "bcn:<id>" de las agendas municipales), para
 //             reconocer el mismo concierto de una semana a otra. No tocar.
 
 const concerts = [
@@ -46,7 +46,7 @@ const concerts = [
   {"id": "sinbandera-madrid-20270509", "artist": "Sin Bandera", "country": "AR/MX", "genre": "pop", "date": "2027-05-09", "time": "20:30", "city": "Madrid", "venue": "Movistar Arena", "price": "desde 49,50 €", "note": "Dúo del argentino Noel Schajris y el mexicano Leonel García.", "url": "https://www.laganzua.net/conciertos/sin-bandera-madrid-1018340", "source": "laganzua.net"}
 ];
 
-// ── Periodo cubierto (lo actualiza la tarea semanal) ──
+// ── Periodo cubierto (lo cambia la actualización semanal) ──
 const WINDOW_START = '2026-11-29';   // primer día del periodo cubierto
 const WINDOW_END   = '2027-11-29';   // último día (12 meses)
 const UPDATED      = '2026-11-29';   // fecha de la última revisión de fuentes
