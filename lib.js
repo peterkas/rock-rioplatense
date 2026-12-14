@@ -15,6 +15,7 @@ const GENRES = {
   folk:    'Folk y autor',
   cumbia:  'Cumbia y cuarteto',
   tango:   'Tango',
+  reggae:  'Reggae',
   tributo: 'Tributo'
 };
 const COUNTRIES = {

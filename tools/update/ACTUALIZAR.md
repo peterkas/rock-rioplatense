@@ -27,6 +27,7 @@ documentados al principio del fichero; géneros y países válidos en `lib.js`: 
 - **Solo puedes cambiar** `data.js`, `tools/update/artists.json` y `tools/update/dismissed.json`.
   La integración automática rechaza cualquier otro fichero.
 - Los `id` de los conciertos ya publicados no se cambian nunca (son enlaces y ficheros `.ics`).
+- Las bandas tributo a artistas que no son rioplatenses (p. ej. Oeisis, tributo argentino a Oasis) no se incluyen.
 
 ## Pasos
 
@@ -46,6 +47,8 @@ Hoy = `TZ=Europe/Madrid date +%F`. Periodo = de hoy a hoy + 365 días.
 
 4. **Busca conciertos nuevos** en España en el periodo. Prioriza, sin pasar de unas 80 búsquedas:
    - las pistas de `news.json` (de una en una);
+   - agendas que ya recogen giras de artistas argentinos por España: https://argentinosporespana.es/agenda
+     (pista; la fuente oficial suele ser la ticketera que enlaza, p. ej. conciertosya.com);
    - los artistas de `artists.json`, con búsquedas como «<artista> gira España 2027» o «<artista>
      concierto Madrid» (agrupa varios artistas por búsqueda cuando puedas);
    - búsquedas generales: «gira España 2027 rock argentino», «músico uruguayo concierto España»,

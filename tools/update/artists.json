@@ -114,7 +114,11 @@
     {"name": "Eli Almic", "country": "UY", "genre": "urbano"},
     {"name": "Lucas Sugo", "country": "UY", "genre": "cumbia"},
     {"name": "Márama", "country": "UY", "genre": "cumbia"},
-    {"name": "Rombai", "country": "UY", "genre": "cumbia"}
+    {"name": "Rombai", "country": "UY", "genre": "cumbia"},
+    {"name": "Dread Mar I", "country": "AR", "genre": "reggae"},
+    {"name": "Don Osvaldo", "country": "AR", "genre": "rock"},
+    {"name": "Los Pibes Chorros", "country": "AR", "genre": "cumbia", "aliases": ["Pibes Chorros"]},
+    {"name": "Lucas Herrera Fernández", "country": "AR", "genre": "folk", "aliases": ["Lucas Herrea Fernández"]}
   ],
   "exclude": [
     {"name": "Daniela Garsal", "reason": "Cantante canaria (comprobado el 2026-11-29)"},
