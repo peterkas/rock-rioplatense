@@ -258,6 +258,27 @@
   .act-alt a{ color:inherit; }
   .empty{ color:var(--text-muted); font-size:14px; padding:12px 0; }
 
+  /* Gira: varias fechas del mismo artista en una tarjeta plegable */
+  .tour-group > summary{ display:block; list-style:none; cursor:pointer; border-radius:14px; -webkit-tap-highlight-color:transparent; }
+  .tour-group > summary::-webkit-details-marker{ display:none; }
+  .tour-group > summary:focus-visible{ outline:2px solid var(--azul); outline-offset:2px; }
+  .tour-group > summary .card{ transition:border-color .15s; }
+  .tour-group > summary:hover .card{ border-color:var(--azul); }
+  .tour-group[open] > summary .card{ border-color:var(--azul); }
+  .datebadge.span .wd{ white-space:nowrap; }
+  .datebadge.span .d{ font-size:19px; white-space:nowrap; padding:3px 0 2px; }
+  .group-cities{ font-size:13px; color:var(--text); line-height:1.45; }
+  .group-toggle{
+    display:inline-flex; align-items:center; gap:6px; margin-top:12px; padding:7px 12px; border-radius:999px;
+    background:var(--azul); color:var(--surface); font-size:12.5px; font-weight:600;
+  }
+  .group-toggle::after{ content:'▾'; font-size:11px; }
+  .tour-group[open] .group-toggle::after{ content:'▴'; }
+  .tour-group .less, .tour-group[open] .more{ display:none; }
+  .tour-group[open] .less{ display:inline; }
+  .tour-group > .cards{ margin:10px 0 0 12px; padding-left:12px; border-left:2px solid var(--azul-soft); }
+  .soon-count{ font-weight:600; font-size:12.5px; color:var(--azul); margin-left:4px; }
+
   .past-events{ margin-top:8px; }
   .past-events summary{ cursor:pointer; font-size:13.5px; font-weight:600; color:var(--text-muted); padding:8px 0; }
   .past-events .cards{ margin-top:8px; }
@@ -401,6 +422,64 @@ function sourceLinks(src){
   }).join(' · ');
 }
 
+function genreCountryTags(c){
+  return `<span class="tag genre ${escapeHTML(c.genre)}">${escapeHTML(GENRES[c.genre] || c.genre)}</span>`
+    + countryCodes(c).map(k => `<span class="tag">${escapeHTML((COUNTRIES[k] || {}).name || k)}</span>`).join('');
+}
+
+// ── Giras: a partir de GROUP_MIN fechas del mismo artista en una lista, van juntas ──
+const GROUP_MIN = 3;
+function groupByArtist(items){
+  const count = {};
+  items.forEach(c => { count[c.artist] = (count[c.artist] || 0) + 1; });
+  const out = [], open = {};
+  items.forEach(c => {
+    if(count[c.artist] < GROUP_MIN) out.push({ one: c });
+    else if(!open[c.artist]) out.push(open[c.artist] = { list: [c] });
+    else open[c.artist].list.push(c);
+  });
+  return out;
+}
+function spanDays(list){
+  const a = parseISO(list[0].date), b = parseISO(list[list.length - 1].date);
+  return a.m === b.m ? { d: `${a.d}–${b.d}`, m: MONTHS_ES[a.m] }
+                     : { d: `${a.d}–${b.d}`, m: `${MONTHS_ES[a.m]}–${MONTHS_ES[b.m]}` };
+}
+function uniq(list, k){ return [...new Set(list.map(c => c[k] || ''))]; }
+function renderGroup(list){
+  const f = list[0], n = list.length, span = spanDays(list);
+  const det = document.createElement('details');
+  det.className = 'tour-group';
+  det.id = `g-${f.id}`;
+  const tours = uniq(list, 'tour'), prices = uniq(list, 'price');
+  const cities = uniq(list, 'city');
+  const alerts = list.filter(c => c.status).length;
+  const today = list.some(c => c.date === TODAY && c.status !== 'cancelado');
+  const summary = document.createElement('summary');
+  summary.innerHTML = `
+    <div class="card">
+      <div class="datebadge span">
+        <span class="wd">${n} fechas</span>
+        <span class="d">${span.d}</span>
+        <span class="m">${span.m}</span>
+      </div>
+      <div>
+        <h3 class="artist">${escapeHTML(f.artist)}<span class="flag" aria-hidden="true">${flags(f)}</span></h3>
+        <div class="tags">${today ? '<span class="tag today">Hoy</span>' : ''}${alerts ? `<span class="tag warn">${alerts} con cambios</span>` : ''}${genreCountryTags(f)}</div>
+        ${tours.length === 1 && tours[0] ? `<p class="tour">${escapeHTML(tours[0])}</p>` : ''}
+        <div class="group-cities">📍 ${escapeHTML(cities.join(' · '))}</div>
+        ${prices.length === 1 && prices[0] ? `<div class="meta"><span class="price">${escapeHTML(prices[0])}</span></div>` : ''}
+        <span class="group-toggle"><span class="more">Ver las ${n} fechas</span><span class="less">Ocultar fechas</span></span>
+      </div>
+    </div>`;
+  det.appendChild(summary);
+  const cards = document.createElement('div');
+  cards.className = 'cards';
+  list.forEach(c => cards.appendChild(renderCard(c)));
+  det.appendChild(cards);
+  return det;
+}
+
 function renderCard(c){
   const {m, d} = parseISO(c.date);
   const card = document.createElement('div');
@@ -410,8 +489,7 @@ function renderCard(c){
   const tags = [
     c.date === TODAY && !cancelled ? '<span class="tag today">Hoy</span>' : '',
     c.status ? `<span class="tag warn">${escapeHTML(c.status)}</span>` : '',
-    `<span class="tag genre ${escapeHTML(c.genre)}">${escapeHTML(GENRES[c.genre] || c.genre)}</span>`,
-    countryCodes(c).map(k => `<span class="tag">${escapeHTML((COUNTRIES[k] || {}).name || k)}</span>`).join('')
+    genreCountryTags(c)
   ].join('');
   let actions = '';
   if(!isPast(c) && !cancelled){
@@ -459,16 +537,28 @@ function renderSoon(){
   const items = concerts.filter(c => visible(c) && c.status !== 'cancelado' && c.date >= TODAY && c.date <= until).sort(byDate);
   const list = document.getElementById('soonList');
   list.innerHTML = '';
-  items.forEach(c => {
+  groupByArtist(items).forEach(e => {
     const a = document.createElement('a');
     a.className = 'soon-item';
-    a.href = `#c-${c.id}`;
-    a.innerHTML = `
+    if(e.one){
+      const c = e.one;
+      a.href = `#c-${c.id}`;
+      a.innerHTML = `
       <div class="soon-when">${escapeHTML(dayLabel(c.date))}${c.date > addDays(TODAY, 6) ? `<br>${MONTHS_ES[parseISO(c.date).m]}` : ''}</div>
       <div>
         <div class="soon-title">${escapeHTML(c.artist)} ${flags(c)}</div>
         <div class="soon-meta">${escapeHTML([c.time, placeText(c)].filter(Boolean).join(' · '))}</div>
       </div>`;
+    } else {
+      const f = e.list[0], span = spanDays(e.list);
+      a.href = `#c-${f.id}`;
+      a.innerHTML = `
+      <div class="soon-when">${escapeHTML(span.d)}<br>${escapeHTML(span.m)}</div>
+      <div>
+        <div class="soon-title">${escapeHTML(f.artist)} ${flags(f)}<span class="soon-count">· ${e.list.length} fechas</span></div>
+        <div class="soon-meta">${escapeHTML(uniq(e.list, 'city').join(' · '))}</div>
+      </div>`;
+    }
     list.appendChild(a);
   });
   const empty = document.getElementById('soonEmpty');
@@ -513,7 +603,7 @@ function renderMonths(){
     block.appendChild(head);
     const cards = document.createElement('div');
     cards.className = 'cards';
-    g.items.forEach(c => cards.appendChild(renderCard(c)));
+    groupByArtist(g.items).forEach(e => cards.appendChild(e.one ? renderCard(e.one) : renderGroup(e.list)));
     block.appendChild(cards);
     container.appendChild(block);
   });
