@@ -1,19 +1,4 @@
 {
- "items": [
-  {
-   "kind": "agenda",
-   "title": "Concert 'Piano Solo' a càrrec de Lucas Herrea Fernández",
-   "link": "https://guia.barcelona.cat/es/detall/_99400792902.html",
-   "source": "Agenda municipal de Barcelona",
-   "country": "ES",
-   "date": "2027-03-05",
-   "end": "2027-03-05",
-   "place": "Centre Cívic Can Deu",
-   "artists": [
-    "(artista argentino o uruguayo sin identificar)"
-   ],
-   "found": "2026-12-12"
-  }
- ],
- "agendas_checked": "2026-12-14"
+ "items": [],
+ "agendas_checked": "2026-12-15"
 }
