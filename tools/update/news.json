@@ -2,6 +2,34 @@
  "items": [
   {
    "kind": "agenda",
+   "title": "Concert \"YSY A\"",
+   "link": "https://guia.barcelona.cat/es/detall/_99400793868.html",
+   "source": "Agenda municipal de Barcelona",
+   "country": "ES",
+   "date": "2027-04-30",
+   "end": "2027-04-30",
+   "place": "Sala Sant Jordi Club",
+   "artists": [
+    "YSY A"
+   ],
+   "found": "2026-12-25"
+  },
+  {
+   "kind": "agenda",
+   "title": "Concert \"Músiques del món\"",
+   "link": "https://guia.barcelona.cat/es/detall/_99400770377.html",
+   "source": "Agenda municipal de Barcelona",
+   "country": "ES",
+   "date": "2027-01-29",
+   "end": "2027-01-29",
+   "place": "Centre Cultural La Casa Elizalde",
+   "artists": [
+    "(artista argentino o uruguayo sin identificar)"
+   ],
+   "found": "2026-12-25"
+  },
+  {
+   "kind": "agenda",
    "title": "Concert \"El mar de cerca\", a càrrec de Ana Laura Garcia, Maria Paz Sotullo",
    "link": "https://guia.barcelona.cat/es/detall/_99400762073.html",
    "source": "Agenda municipal de Barcelona",
@@ -51,5 +79,5 @@
    "found": "2026-12-20"
   }
  ],
- "agendas_checked": "2026-12-24"
+ "agendas_checked": "2026-12-25"
 }
