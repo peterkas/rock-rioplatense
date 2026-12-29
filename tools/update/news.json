@@ -57,6 +57,20 @@
    "found": "2026-12-23"
   },
   {
+   "kind": "agenda",
+   "title": "MÚSICA. GASPAR PAYA y CLARA SERRANO presentan, 'VENTANAS AL SUR'",
+   "link": "http://www.madrid.es/sites/v/index.jsp?vgnextchannel=ca9671ee4a9eb410VgnVCM100000171f5a0aRCRD&vgnextoid=69a5e8842cd92a10VgnVCM100000891ecb1aRCRD",
+   "source": "Agenda municipal de Madrid",
+   "country": "ES",
+   "date": "2027-01-14",
+   "end": "2027-01-14",
+   "place": "Auditorio Canal de Panamá (Ciudad Lineal)",
+   "artists": [
+    "(artista argentino o uruguayo sin identificar)"
+   ],
+   "found": "2026-12-30"
+  },
+  {
    "title": "Andrés Calamaro girará por España el próximo verano",
    "link": "https://www.efeeme.com/andres-calamaro-girara-por-espana/",
    "source": "Efe Eme",
@@ -79,5 +93,5 @@
    "found": "2026-12-20"
   }
  ],
- "agendas_checked": "2026-12-29"
+ "agendas_checked": "2026-12-30"
 }
